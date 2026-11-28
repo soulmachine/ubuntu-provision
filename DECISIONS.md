@@ -759,3 +759,13 @@
 **Justification:** The rule to sync each provisioning commit to the other two repos, plus identical claude-code and ponytail roles here. `~/.cursor` and both rule paths are the same on Linux.
 **Outcome:** applied
 **Ref:** 3c4f011
+
+## Q76 — interactive/skills-clone-timeout — tradeoff
+
+**Question:** A fleet-wide playbook run on 2026-11-28 stopped in the skills role on 7 of 9 hosts. `skills add` hit its 300 s clone timeout on `tt-a1i/archify` and `manaflow-ai/cmux`, so every role after skills was skipped. How should the run get green?
+**Options considered:** raise the CLI's clone timeout / rerun the hosts a few at a time with no change / drop the two sources
+**Chosen:** `SKILLS_CLONE_TIMEOUT_MS=3600000` (60 min) on both skills install tasks. Mirror of macbook-provision Q323.
+**Decided-by:** human (raise the timeout); agent (60 min, not the 30 min offered)
+**Justification:** Measured alone on mac-mini-m2: a shallow cmux clone took 907 s (585 MB), and archify took 227 s (173 MB). Both sit near the 300 s limit even on an idle network, and eight hosts clone them at once in the nightly sweep. 30 min would leave only about 2× headroom over cmux's solo time. A rerun alone would fail again the next night.
+**Outcome:** applied
+**Ref:** (pending)
