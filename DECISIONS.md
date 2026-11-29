@@ -769,3 +769,13 @@
 **Justification:** Measured alone on mac-mini-m2: a shallow cmux clone took 907 s (585 MB), and archify took 227 s (173 MB). Both sit near the 300 s limit even on an idle network, and eight hosts clone them at once in the nightly sweep. 30 min would leave only about 2× headroom over cmux's solo time. A rerun alone would fail again the next night.
 **Outcome:** applied
 **Ref:** 0e7f48f
+
+## Q77 — interactive/tmux-head — tradeoff
+
+**Question:** super-advisor 2.1.0 (OpenSWE/skills) runs in tmux only where tmux reports `#{pane_program_state}` (OSC 7501 program status). No stable tmux has it: 3.8 lacks it, and HEAD (`next-3.9`) has it. Frank asked for a newer tmux. Where does it come from, and on which hosts?
+**Options considered:** wait for the 3.9 release and change nothing / link a hand build on one host only / build from HEAD on every host through the three provisioning repos
+**Chosen:** HEAD on the whole fleet. The tmux role reads `tmux -V` and installs from HEAD when the version is below 3.9 and is not a `next-` build: apt installs the distro tmux and the build dependencies, then one shell task clones `tmux/tmux` to `~/github.com/tmux/tmux` and runs `autogen.sh`, `configure --prefix=/usr/local`, `make` and `sudo make install`; `/usr/local/bin` comes before `/usr/bin` on PATH, so the build shadows the package. A HEAD build never upgrades by itself, so the role carries a `shortcut:` comment: return it to the package manager alone when 3.9 is released.
+**Decided-by:** human (HEAD on the whole fleet, picked over the two other options on 2026-11-28); agent (the version gate, the install method, no pinned commit)
+**Justification:** A hand install would not hold: the role and the common package list both set tmux to the latest stable every night. The gate makes the role a no-op once a host has the build, and again once a stable 3.9 arrives, so no host rebuilds nightly. An unpinned HEAD means each host gets the commit of its install day; pinning one would need a bump on every upstream fix, for a build meant to last only until the release. A running tmux server keeps its old binary until it exits, and a new client may refuse to attach to it.
+**Outcome:** applied
+**Ref:** `roles/tmux/tasks/main.yml`; OpenSWE/skills `skills/super-advisor/VERBS.md` (Gates)

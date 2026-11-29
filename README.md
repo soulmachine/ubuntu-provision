@@ -143,7 +143,7 @@ pre-commit run --all-files
 | email | Himalaya 邮件 CLI + ortie OAuth CLI（GitHub release 二进制装入 `~/.local/bin`，跟随最新 release，Ubuntu 无 apt 包）+ Proton Mail Bridge（GitHub release 的 amd64 .deb，Proton 无 apt 源）；账号配置手工完成 |
 | tailscale | 从官方 apt 源安装 tailscale 并启用 systemd 服务；设了 `TAILSCALE_AUTH_KEY` 时自动加入 tailnet；设了 OAuth client 时关闭节点密钥过期 |
 | zellij | 终端复用器（GitHub release 的静态二进制）；tag `terminal-multiplexer` |
-| tmux | 终端复用器（apt）；tag `terminal-multiplexer` |
+| tmux | 终端复用器：apt 装发行版的 tmux 和编译依赖，再从 HEAD 编译到 `/usr/local`（OSC 7501 的 `pane_program_state`，super-advisor 的 tmux 模式需要它）；版本已是 `next-` 或 ≥ 3.9 时不编译（Q77）；tag `terminal-multiplexer` |
 | herdr | 从 herdr.dev 安装脚本安装 herdr，按 `latest.json` 版本差异更新；安装 herdr skill 并以相对符号链接接入 `~/.claude/skills`，`~/.bashrc` 加入给终端标题加主机名的 `herdr()` 包装函数；并用 herdr-rename-hook skill 的 `install.sh` 接上 `/rename` 钩子（Claude Code 与 Codex 的 `/rename` 同步成 Herdr 的 agent、pane 和 tab 名）；tag `terminal-multiplexer` |
 
 ### 与 macOS 版的差异
