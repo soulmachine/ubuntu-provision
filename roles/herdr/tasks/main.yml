@@ -126,6 +126,16 @@
           command codex "${pane_env[@]}" "$@"
         fi
       }
+      # Cline's TUI runs commands in a shared hub daemon that keeps the variables of the pane that started
+      # it; --data-dir at Cline's default folder forces a local backend with the same login and history,
+      # so in a Herdr or tmux pane its commands get this pane's own (super-advisor's mux needs them).
+      cline() {
+        if [[ ( -n ${HERDR_ENV:-} || -n ${TMUX:-} ) && ( $# -eq 0 || $1 == -* ) ]]; then
+          command cline --data-dir "$HOME/.cline/data" "$@"
+        else
+          command cline "$@"
+        fi
+      }
 
 # Two tasks keep this both idempotent and fresh: `add` installs once (guarded by
 # `creates`, so it no-ops once the skill exists), and `update` re-checks upstream

@@ -829,3 +829,13 @@
 **Justification:** `gui-env` writes launchd session variables for macOS GUI apps, `spotlight-exclusions` edits the macOS Spotlight privacy list, and `control-plane-hardening` runs only on the three control-plane Macs. None has a Linux counterpart that the hosts here need. Precedent Q38, Q39, Q80: a macOS-only role is not ported and is listed with the omitted roles. Frank asked for this bookkeeping on 2026-11-30.
 **Outcome:** applied
 **Ref:** (this commit); macbook-provision Q320, Q325; coding-agent Q553
+
+## Q83 — herdr/cline-local-backend — deviation
+
+**Question:** Cline's TUI runs every session's commands in one shared hub daemon that keeps the variables of the pane that started it, so a Cline worker's `mux whoami` (super-advisor) named another pane. How should Cline be started in a Herdr or tmux pane?
+**Options considered:** leave it as is (Cline unsupported in super-advisor) / `CLINE_SESSION_BACKEND_MODE=local` / a `cline` shell function that adds `--data-dir ~/.cline/data` to a TUI start in a pane (chosen)
+**Chosen:** The `herdr` role defines `cline()` next to `codex()`. Inside a Herdr or tmux pane, a start with no arguments or with options only gets `--data-dir "$HOME/.cline/data"`; subcommands (`cline history`, `cline auth` …), prompt runs and starts outside a pane are unchanged.
+**Decided-by:** human (Frank accepted Q3 to Q6 of the super-advisor grill on 2026-11-30)
+**Justification:** Cline 3.0.76's TUI sets its backend to `auto` itself, so the environment variable is ignored; `--data-dir` turns on its sandbox, which forces a local backend, and at Cline's default folder keeps the login, settings and history. Subcommands reject the flag ("unknown option '--data-dir'"), so the function adds it to TUI starts only. Tested in zsh and bash with a fake `cline`. Live on mac-mini-m2: a Cline worker started through the function ran a full super-advisor pair in Herdr. Skills repo entry: super-advisor Q117.
+**Outcome:** applied
+**Ref:** `roles/herdr/tasks/main.yml`
