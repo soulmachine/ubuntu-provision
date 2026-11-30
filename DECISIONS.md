@@ -779,3 +779,13 @@
 **Justification:** A hand install would not hold: the role and the common package list both set tmux to the latest stable every night. The gate makes the role a no-op once a host has the build, and again once a stable 3.9 arrives, so no host rebuilds nightly. An unpinned HEAD means each host gets the commit of its install day; pinning one would need a bump on every upstream fix, for a build meant to last only until the release. A running tmux server keeps its old binary until it exits, and a new client may refuse to attach to it.
 **Outcome:** applied
 **Ref:** `roles/tmux/tasks/main.yml`; OpenSWE/skills `skills/super-advisor/VERBS.md` (Gates)
+
+## Q78 — codex/shell-environment-policy — deviation
+
+**Question:** Should the codex role pin Codex's `shell_environment_policy.inherit` to `"all"`, and how should it write the key?
+**Options considered:** pin `"all"` / leave each host as it is; `community.general.ini_file` on the one key / `blockinfile`.
+**Chosen:** One `ini_file` task sets only `inherit = "all"` in `~/.codex/config.toml` at 0600 under `no_log`. The `set` table and the other policy keys stay as each host has them. This is the same change as macbook-provision Q326, synced per the provisioning-repo rule.
+**Decided-by:** human
+**Justification:** On 2026-11-30, Frank asked for `inherit=all` in the codex role and confirmed the grilled plan, which includes the sync. `blockinfile` would add a second `[shell_environment_policy]` header wherever the table already exists, which is invalid TOML. `ini_file` edits that one line, or appends the table.
+**Outcome:** applied
+**Ref:** `roles/codex/tasks/main.yml`; macbook-provision Q326

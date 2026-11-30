@@ -20,3 +20,15 @@
 
 - name: Turn off the skills Codex should not load
   ansible.builtin.include_tasks: skills.yml
+
+# Codex shells get the full environment on every host (DECISIONS Q78; macbook-provision Q326).
+# ini_file, not blockinfile: a host may already have the table, and a second header is invalid TOML.
+# It edits only this key and leaves the [shell_environment_policy.set] table, which holds keys, alone.
+- name: Let Codex shells inherit the full environment
+  community.general.ini_file:
+    path: "{{ codex_home }}/config.toml"
+    section: shell_environment_policy
+    option: inherit
+    value: '"all"'
+    mode: "0600"
+  no_log: true
