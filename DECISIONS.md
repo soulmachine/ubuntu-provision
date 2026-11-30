@@ -809,3 +809,13 @@
 **Justification:** Upstream gates the role to mac-mini-m6 and mac-mini-m2 by hostname, so it does nothing on any host this repo provisions. Precedent Q38 and Q39: a macOS-only role is not ported and is listed with the omitted roles. If a Linux host later needs the shared servers, port it then as systemd user units.
 **Outcome:** applied
 **Ref:** (this commit); macbook-provision Q329; coding-agent Q1324
+
+## Q81 — herdr/codex-pane-env — deviation
+
+**Question:** Codex 0.172 runs commands in a shared daemon (`codex app-server --managed-daemon`) that keeps the variables of the pane that started it, so a Codex worker's `mux whoami` (super-advisor) named another, often closed, pane. Where should the pane's own variables be passed?
+**Options considered:** leave it to the user's start command / widen `shell_environment_policy.inherit` in `~/.codex/config.toml` / have the `codex` shell function pass this pane's variables with `-c shell_environment_policy.set.<VAR>=…` (chosen)
+**Chosen:** The `codex` function in `roles/herdr/tasks/main.yml` passes `TERM_PROGRAM`, `HERDR_ENV`, `HERDR_PANE_ID`, `HERDR_TAB_ID`, `HERDR_WORKSPACE_ID`, `HERDR_SOCKET_PATH`, `TMUX` and `TMUX_PANE`, each only when set, on both its `codex` and `codex-origin` paths.
+**Decided-by:** human (Frank accepted option (c) of the super-advisor grill on 2026-11-30, and asked for a full live pair before release)
+**Justification:** `set` merges with the user's own table and does not widen `inherit`, so the model's shell gets no other variable; it is the same mechanism super-advisor's Codex advisor row uses. Tested in zsh and bash with a fake `codex`: the flags appear inside a pane and nothing is added outside one. Live on mac-mini-m2 with `codex -m deepseek-v4.1-flash`: a worker in Herdr and one in tmux each found their own pane and ran a full advisor pair to `stop the advisor`. Skills repo entry: super-advisor Q115.
+**Outcome:** applied
+**Ref:** `roles/herdr/tasks/main.yml`

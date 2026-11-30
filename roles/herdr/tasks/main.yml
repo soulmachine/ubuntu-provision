@@ -112,12 +112,18 @@
       # Codex records each session's provider in its file, so `codex resume <id>` of a session on the ChatGPT
       # login goes back through codex-origin.
       codex() {
+        # Codex runs commands in a shared daemon that keeps the variables of the pane that started it,
+        # and passes only core variables besides: hand it this pane's own (super-advisor's mux needs them).
+        local pane_env=() v val
+        for v in TERM_PROGRAM HERDR_ENV HERDR_PANE_ID HERDR_TAB_ID HERDR_WORKSPACE_ID HERDR_SOCKET_PATH TMUX TMUX_PANE; do
+          val=$(printenv "$v") && pane_env+=(-c "shell_environment_policy.set.$v=\"$val\"")
+        done
         if [[ -n ${HERDR_ENV:-} && $# -eq 2 && $1 == resume ]] &&
            find "$HOME/.codex/sessions" -name "rollout-*-$2.jsonl" -exec head -1 {} + 2>/dev/null |
              grep -q '"model_provider":"openai"'; then
-          codex-origin "$@"
+          codex-origin "${pane_env[@]}" "$@"
         else
-          command codex "$@"
+          command codex "${pane_env[@]}" "$@"
         fi
       }
 
