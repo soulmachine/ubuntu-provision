@@ -789,3 +789,13 @@
 **Justification:** On 2026-11-30, Frank asked for `inherit=all` in the codex role and confirmed the grilled plan, which includes the sync. `blockinfile` would add a second `[shell_environment_policy]` header wherever the table already exists, which is invalid TOML. `ini_file` edits that one line, or appends the table.
 **Outcome:** applied
 **Ref:** `roles/codex/tasks/main.yml`; macbook-provision Q326
+
+## Q79 — copilot/path-order — tradeoff
+
+**Question:** Plain `copilot` in a non-interactive shell (ssh commands, daemons, `zsh -lc`, the Claude Code Bash tool) ran mise's copilot shim and skipped the cliproxy-tier gateway shim in `~/.local/bin`; on a host with a classic PAT in `GITHUB_TOKEN` it then refused to start. Where should the fix that puts `~/.local/bin` back in front live?
+**Options considered:** rewrite the mise role's shims line to `$HOME/.local/bin:$HOME/.local/share/mise/shims:$PATH` / a separate tagged line written by the copilot role, right after the mise line / leave the mise role's fix in place and only point to it from the copilot role
+**Chosen:** The copilot role writes `export PATH="$HOME/.local/bin:$PATH"  # copilot role: …` into `~/.bashrc` right after the tagged mise shims line, above the `case $- in` guard. The mise role and `bootstrap.sh` keep their original lines.
+**Decided-by:** human ("add this fix to macbook-provision/roles/copilot", then a grill whose recommendations Frank accepted on 2026-11-30)
+**Justification:** Mirrors macbook-provision's entry for the same fix. On supermicro, `ssh supermicro 'command -v copilot'` returned mise's shim, because the mise role's shims line sits after its `~/.local/bin` line above the guard. The new line is not anchored with `$`, so the mise role's "Drop untagged copies" task leaves it alone. The older interactive line after `mise activate` stays in the mise role. Not run on supermicro yet: it gets the fix at its next provision run.
+**Outcome:** applied
+**Ref:** `roles/copilot/tasks/main.yml`

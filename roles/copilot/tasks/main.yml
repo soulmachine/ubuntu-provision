@@ -9,3 +9,15 @@
   vars:
     nodejs_npm_package: "@github/copilot"
     nodejs_npm_cmd: copilot
+
+# The npm install also gives copilot a mise shim, and the mise role puts mise's shims ahead of
+# ~/.local/bin above ~/.bashrc's guard. So non-interactive shells (`ssh host copilot`, `bash -lc`)
+# ran that binary and skipped the gateway shim. This line, right after the mise one and still above
+# the guard, puts ~/.local/bin back in front. Interactive bash: the mise role's line after activation.
+- name: Keep the gateway copilot shim ahead of mise's in non-interactive shells
+  ansible.builtin.lineinfile:
+    path: "{{ lookup('env', 'HOME') }}/.bashrc"
+    regexp: '^export PATH="\$HOME/\.local/bin:\$PATH"\s+# copilot role'
+    line: 'export PATH="$HOME/.local/bin:$PATH"  # copilot role: gateway shim wins over the mise shim'
+    insertafter: '^export PATH="\$HOME/\.local/share/mise/shims:\$PATH"\s+# ubuntu-provision'
+    state: present
