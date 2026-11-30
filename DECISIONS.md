@@ -819,3 +819,13 @@
 **Justification:** `set` merges with the user's own table and does not widen `inherit`, so the model's shell gets no other variable; it is the same mechanism super-advisor's Codex advisor row uses. Tested in zsh and bash with a fake `codex`: the flags appear inside a pane and nothing is added outside one. Live on mac-mini-m2 with `codex -m deepseek-v4.1-flash`: a worker in Herdr and one in tmux each found their own pane and ran a full advisor pair to `stop the advisor`. Skills repo entry: super-advisor Q115.
 **Outcome:** applied
 **Ref:** `roles/herdr/tasks/main.yml`
+
+## Q82 — interactive/upstream-macos-only-roles — scope
+
+**Question:** Upstream macbook-provision has three macOS-only roles that this repo never listed with its omitted roles: `gui-env` (Q325), `spotlight-exclusions` (Q320) and `control-plane-hardening` (coding-agent Q553). Port them or list them?
+**Options considered:** port each / list them with the omitted roles
+**Chosen:** No roles. AGENTS.md "Upstream" and README list them with the omitted roles. The upstream sync sha stays where it is.
+**Decided-by:** agent
+**Justification:** `gui-env` writes launchd session variables for macOS GUI apps, `spotlight-exclusions` edits the macOS Spotlight privacy list, and `control-plane-hardening` runs only on the three control-plane Macs. None has a Linux counterpart that the hosts here need. Precedent Q38, Q39, Q80: a macOS-only role is not ported and is listed with the omitted roles. Frank asked for this bookkeeping on 2026-11-30.
+**Outcome:** applied
+**Ref:** (this commit); macbook-provision Q320, Q325; coding-agent Q553
