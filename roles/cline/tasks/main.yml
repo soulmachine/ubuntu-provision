@@ -1,6 +1,6 @@
 ---
 # Cline's CLI (npm `cline`). `cliproxy-tier <host>` on mac-mini-m2 writes the gateway into cline's own
-# ~/.cline/data/settings/providers.json, beside the Cline account login (coding-agent Q1304,
+# ~/.cline/data/settings/providers.json, beside the Cline account login (coding-agent Q1306,
 # ~/coding-agent/devops/cliproxyapi/gateway-policy.md).
 - name: Install cline from npm
   ansible.builtin.include_role:
