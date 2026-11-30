@@ -799,3 +799,13 @@
 **Justification:** Mirrors macbook-provision's entry for the same fix. On supermicro, `ssh supermicro 'command -v copilot'` returned mise's shim, because the mise role's shims line sits after its `~/.local/bin` line above the guard. The new line is not anchored with `$`, so the mise role's "Drop untagged copies" task leaves it alone. The older interactive line after `mise activate` stays in the mise role. Not run on supermicro yet: it gets the fix at its next provision run.
 **Outcome:** applied
 **Ref:** `roles/copilot/tasks/main.yml`
+
+## Q80 — interactive/upstream-shared-mcp — scope
+
+**Question:** Upstream macbook-provision adds `shared-mcp` (Q329): one loopback-HTTP google-workspace, jev and jev-chrome server per host as LaunchAgents, with Claude Code and the agent-sync Commons switched to them. Port it?
+**Options considered:** port it as systemd user units / no role
+**Chosen:** No role. AGENTS.md "Upstream" and README list it with the omitted roles. The upstream sync sha stays where it is.
+**Decided-by:** agent
+**Justification:** Upstream gates the role to mac-mini-m6 and mac-mini-m2 by hostname, so it does nothing on any host this repo provisions. Precedent Q38 and Q39: a macOS-only role is not ported and is listed with the omitted roles. If a Linux host later needs the shared servers, port it then as systemd user units.
+**Outcome:** applied
+**Ref:** (this commit); macbook-provision Q329; coding-agent Q1324

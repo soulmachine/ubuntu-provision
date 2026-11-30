@@ -42,7 +42,7 @@ role order; `apt` stands where `homebrew` stands and `shell` + `omarchy` are the
 upstream's zsh pair. Roles upstream has and this repo deliberately omits, with no stub: host-facts,
 homebrew, cua, cc-switch, ghostty, cmux, obsidian, apple-container, moshi,
 removemacai (macOS settings, upstream Q229; Q33), macos-connectors (Apple app CLIs, upstream
-Q236; Q38), ego-browser (Ego Lite ships no Linux build, upstream Q239; Q39).
+Q236; Q38), ego-browser (Ego Lite ships no Linux build, upstream Q239; Q39), shared-mcp (LaunchAgents on m6 and m2 only, upstream Q329; Q80).
 `DECISIONS.md` records every other difference.
 
 ## Read before you act
