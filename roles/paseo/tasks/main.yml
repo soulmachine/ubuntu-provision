@@ -158,8 +158,10 @@
 # they wait for it to be running. `paseo reload` applies config.json without the unit restart
 # above, which would kill the daemon's running agents. Install only, no update: `paseo plugin
 # update` re-trusts new unsandboxed code, so that stays a manual `paseo plugin update paseo-bots`.
+# better-paseo (upstream Q332) is the exception: the user chose to track upstream, so a
+# running copy is updated on every play.
 # `default(..., true)`: under `--check` the skipped reads leave an empty stdout.
-- name: Enable Paseo plugins and install paseo-bots
+- name: Enable Paseo plugins and install the plugins
   when: paseo_daemon_down is not defined
   block:
     - name: Read whether Paseo plugins are enabled
@@ -181,3 +183,33 @@
       ansible.builtin.command: paseo plugin install npm:@oliexe/paseo-bots
       changed_when: true
       when: "'paseo-bots' not in (paseo_plugins.stdout | default('[]', true) | from_json | map(attribute='id'))"
+
+    # `plugin status` exits 1 for a plugin that is not configured. Anything not running
+    # (absent, disabled, errored) gets `plugin add`; a running copy gets `plugin update`.
+    - name: Read the better-paseo plugin status
+      ansible.builtin.command: paseo plugin status better-paseo --json
+      register: paseo_better_before
+      changed_when: false
+      failed_when: false
+      check_mode: false
+
+    - name: Install the better-paseo plugin
+      ansible.builtin.command: paseo plugin add roundreddot/better-paseo
+      changed_when: true
+      when: paseo_better_before.rc != 0 or (paseo_better_before.stdout | from_json | first).status != 'running'
+
+    # Diff the installed revision around the update, not its output. `--yes`: without it
+    # the update stops to ask for review.
+    - name: Update a running better-paseo plugin
+      when: paseo_better_before.rc == 0 and (paseo_better_before.stdout | from_json | first).status == 'running'
+      block:
+        - name: Update the better-paseo plugin
+          ansible.builtin.command: paseo plugin update better-paseo --yes --json
+          changed_when: false
+
+        - name: Check whether the better-paseo plugin changed
+          ansible.builtin.command: paseo plugin status better-paseo --json
+          register: paseo_better_after
+          changed_when: >-
+            (paseo_better_after.stdout | from_json | first).installation.currentRevision
+            != (paseo_better_before.stdout | from_json | first).installation.currentRevision
