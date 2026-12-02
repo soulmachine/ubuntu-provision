@@ -1,0 +1,23 @@
+---
+# The board CLI and BOARD_URL on every host (coding-agent Q1412, devops/vercel-board/README.md
+# there). `state: latest` in npm_global upgrades it on each nightly run.
+- name: Ensure the board CLI is installed from npm
+  ansible.builtin.include_role:
+    name: nodejs
+    tasks_from: npm_global
+  vars:
+    nodejs_npm_package: "@vercel/board"
+    nodejs_npm_cmd: vb
+
+# Above the `case $- in` guard, so non-interactive shells and agent tool shells get it too.
+- name: Export BOARD_URL in ~/.bashrc
+  ansible.builtin.blockinfile:
+    path: "{{ lookup('env', 'HOME') }}/.bashrc"
+    marker: "# --- {mark} ---"
+    marker_begin: "vercel-board (managed)"
+    marker_end: "end vercel-board"
+    insertbefore: '^case \$- in'
+    create: true
+    mode: "0600"
+    validate: bash -n %s
+    block: export BOARD_URL={{ vercel_board_url }}

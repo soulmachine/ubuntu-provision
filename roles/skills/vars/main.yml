@@ -140,6 +140,9 @@ skills_sources_partial:
   # whatever it pushes. See DECISIONS.md Q202.
   - source: T0mSIlver/skills
     skills: [test-audit]
+  # The fleet board's own skill, for every agent (coding-agent Q1412).
+  - source: vercel/board
+    skills: [board]
 
 # Partial sources that a DIFFERENT role installs. The orphan detector below groups the lock
 # by source and flags anything no source accounts for, so without this every such skill reads

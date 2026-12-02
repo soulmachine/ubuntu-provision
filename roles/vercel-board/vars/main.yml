@@ -1,0 +1,5 @@
+---
+# One board for the fleet: `vb serve` on mac-mini-2018-omarchy behind `tailscale serve
+# --https=4100` (coding-agent Q1412). The board checks the Host header, so every client uses
+# this one URL. omarchy-provision's vercel-board role runs the server.
+vercel_board_url: https://mac-mini-2018-omarchy.tail6a15b.ts.net:4100/api/board
