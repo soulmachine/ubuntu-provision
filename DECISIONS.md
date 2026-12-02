@@ -839,3 +839,14 @@
 **Justification:** Cline 3.0.76's TUI sets its backend to `auto` itself, so the environment variable is ignored; `--data-dir` turns on its sandbox, which forces a local backend, and at Cline's default folder keeps the login, settings and history. Subcommands reject the flag ("unknown option '--data-dir'"), so the function adds it to TUI starts only. Tested in zsh and bash with a fake `cline`. Live on mac-mini-m2: a Cline worker started through the function ran a full super-advisor pair in Herdr. Skills repo entry: super-advisor Q117.
 **Outcome:** applied
 **Ref:** `roles/herdr/tasks/main.yml`
+
+## Q84 — git-hooks/global-ty-pre-commit — port
+
+**Question:** Port macbook-provision's new `git-hooks` role (its Q333) here?
+**Options considered:** port as is / skip
+**Chosen:** Ported as is: the role sets a global `core.hooksPath=~/.config/git/hooks`; its one script, linked under every hook name, runs `uvx ty check --ignore import-not-found --force-exclude` on the staged `.py` files as `pre-commit` (blocks on errors, warns and passes when uvx or ty cannot run), then hands every hook name to the repo's own hook or to `git lfs`. The script already looks for uvx in `/usr/bin` and `~/.local/bin`. The README's `pre-commit install` now runs with `GIT_CONFIG_GLOBAL=/dev/null`, since pre-commit refuses to install while a core.hooksPath is set.
+**Decided-by:** human (Frank, grill on 2026-12-01: rolled out by the three provisioning repos to every host he owns)
+**Justification:** The coding-agent rule keeps the three provisioning repos in sync. The script is POSIX sh and needs nothing Mac-only. Full reasoning, tests and baseline: macbook-provision Q333.
+**Outcome:** applied
+**Ref:** `roles/git-hooks/`; macbook-provision Q333
+**Supersedes:** —

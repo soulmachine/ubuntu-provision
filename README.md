@@ -75,12 +75,12 @@ ansible-playbook main.yml --check
 ### 5. 可选：启用 pre-commit 检查
 
 ```bash
-pre-commit install
+GIT_CONFIG_GLOBAL=/dev/null pre-commit install
 ```
 
 仓库自带五条 `repo: local` 检查，针对的都是本仓库自身的不变量：`ansible-lint`（production profile）、`DECISIONS.md` 编号连续性、README role 表与 `main.yml` 的顺序一致性、`AGENTS.md` 里 `lookup('env', 'HOME')` 计数的准确性、skills role 孤儿规则的自测。五条在干净工作树上都通过，所以新出现的失败是**可见的**，而不会淹没在既有噪音里。
 
-`pre-commit install` 写入的是 `.git/hooks/pre-commit`，**git 不携带这个文件**，所以每个 clone 都要各自执行一次。想手工跑一遍全部检查：
+`pre-commit install` 写入的是 `.git/hooks/pre-commit`，**git 不携带这个文件**，所以每个 clone 都要各自执行一次。`git-hooks` role 设了全局 `core.hooksPath`，pre-commit 见到它会拒绝安装（"Cowardly refusing"），所以用 `GIT_CONFIG_GLOBAL=/dev/null` 让它看不到全局配置；装好的 `.git/hooks/pre-commit` 仍由全局 hook 转交执行（Q84）。想手工跑一遍全部检查：
 
 ```bash
 pre-commit run --all-files
@@ -102,6 +102,7 @@ pre-commit run --all-files
 | dotenv | 不装任何软件；把 `.env` 以托管块写入 `~/.bashrc` 的非交互守卫之上，让非交互式 shell（`ssh host 'cmd'`、git hook、systemd）也能读到其中的变量 |
 | uv | Python 包与工具管理器（通过官方 astral.sh 脚本安装）；每次 `uv self update`，按版本差异判定变更，并写入 bash 补全 |
 | python | 用 `uv tool install <tool>@latest` 安装 Python 命令行工具：yamllint、ansible-lint、ruff、pre-commit、httpie、pgcli；arm64/aarch64 另加 openai-whisper、whisper-ctranslate2（依赖 uv） |
+| git-hooks | 全局 `core.hooksPath` 指向 `~/.config/git/hooks`：一个脚本链接成每个 hook 名；`pre-commit` 对暂存的 `.py` 文件跑 `uvx ty check --ignore import-not-found`，有错误就拦下提交（`--no-verify` 跳过），uvx 或 ty 跑不起来时只警告放行；每个 hook 名随后交给仓库自己的 `.git/hooks/<名>`，有 LFS 对象的仓库交给 `git lfs`（Q84） |
 | mise | 运行时版本管理器（由 bootstrap.sh 独立安装）；本 role 用 `mise self-update` 保持其最新，并维护 `~/.bashrc` 里的三行（`~/.local/bin` 与 shims 的 PATH 在守卫之上，`mise activate bash` 在末尾）；go、nodejs、jdk 都建立在它之上 |
 | go | Go 语言（通过 mise 安装），按 `mise ls --json` 前后差异判定变更 |
 | nodejs | Node.js LTS（通过 mise 安装）并 `mise upgrade node` 到最新 LTS 补丁版；升级换上的新 Node 里没有任何 npm 全局包（它们留在旧 Node 下，旧 Node 随后被 mise 清理），本 role 先记下再按原版本装回，所以手动升级 Node 请跑 `ansible-playbook role.yml -e role_name=nodejs`，不要直接 `mise upgrade node` |

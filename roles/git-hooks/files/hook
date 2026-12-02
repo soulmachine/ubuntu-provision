@@ -1,0 +1,63 @@
+#!/bin/sh
+# Global git hook. The git-hooks role sets core.hooksPath to this folder and links every hook
+# name to this one file. A global core.hooksPath stops git from running a repo's own
+# .git/hooks, so every name hands over to that hook when the repo has one.
+# pre-commit also runs ty on the staged Python files first.
+
+name=${0##*/}
+
+ty_check() {
+  # The staged .py files, one per line. A file name that holds a newline is split; nobody has one.
+  IFS='
+'
+  set -f
+  # shellcheck disable=SC2046  # word splitting on newlines is the point
+  set -- $(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR -- '*.py' '*.pyi')
+  set +f
+  unset IFS
+  [ $# -eq 0 ] && return 0
+
+  uvx=$(command -v uvx)
+  for c in "$HOME/.local/bin/uvx" /opt/homebrew/bin/uvx /usr/local/bin/uvx /usr/bin/uvx; do
+    [ -n "$uvx" ] && break
+    [ -x "$c" ] && uvx=$c
+  done
+  # Fail open: a missing tool must not block a commit.
+  if [ -z "$uvx" ] || ! "$uvx" ty --version >/dev/null 2>&1; then
+    echo "git-hooks: uvx or ty cannot run, skipping the ty check" >&2
+    return 0
+  fi
+
+  # shortcut: ty reads the files on disk, not the staged blobs, so a partly staged file is checked
+  # as it is in the work tree; check the index (git checkout-index into a temp dir) if that bites.
+  # import-not-found: most scripts here run with no environment ty can see.
+  "$uvx" ty check --ignore import-not-found --force-exclude --no-progress -- "$@"
+  rc=$?
+  case $rc in
+    0) return 0 ;;
+    1) echo "git-hooks: ty found errors in the staged files. Fix them, or commit with --no-verify." >&2
+       return 1 ;;
+    *) echo "git-hooks: ty exited $rc (a config or internal error), skipping the ty check" >&2
+       return 0 ;;
+  esac
+}
+
+if [ "$name" = pre-commit ]; then
+  ty_check || exit 1
+fi
+
+common=$(git rev-parse --git-common-dir 2>/dev/null) || exit 0
+own="$common/hooks/$name"
+if [ -x "$own" ]; then
+  exec "$own" "$@"
+fi
+
+# git-lfs writes its hooks into core.hooksPath, where this file already stands, so it never
+# installs them. Without its pre-push, a push leaves the LFS objects behind.
+case $name in
+  pre-push|post-checkout|post-commit|post-merge)
+    if [ -d "$common/lfs" ] && command -v git-lfs >/dev/null 2>&1; then
+      exec git lfs "$name" "$@"
+    fi ;;
+esac
+exit 0

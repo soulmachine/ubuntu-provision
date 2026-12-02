@@ -1,0 +1,64 @@
+---
+# git-hooks — a global core.hooksPath whose pre-commit runs `uvx ty check` on the staged Python
+# files, in every repo on the host (DECISIONS Q84; macbook-provision Q333).
+#
+# The folder holds one script, `hook`, and a symlink to it under every hook name git knows. A
+# global core.hooksPath turns off each repo's own .git/hooks, so the script hands every name
+# over to the repo's own hook (rustdesk's pre-push, this repo's pre-commit framework hook, ...)
+# and, in a repo with LFS objects, to `git lfs`. A repo that sets its own local core.hooksPath
+# keeps it and gets no ty check.
+
+- name: Create the global git hooks folder
+  ansible.builtin.file:
+    path: ~/.config/git/hooks
+    state: directory
+    mode: "0755"
+
+- name: Install the global git hook script
+  ansible.builtin.copy:
+    src: hook
+    dest: ~/.config/git/hooks/hook
+    mode: "0755"
+
+# Every client-side hook name in githooks(5), plus the server-side ones, so no repo hook is lost.
+- name: Link every hook name to the script
+  ansible.builtin.file:
+    src: hook
+    dest: "~/.config/git/hooks/{{ item }}"
+    state: link
+  loop:
+    - applypatch-msg
+    - pre-applypatch
+    - post-applypatch
+    - pre-commit
+    - pre-merge-commit
+    - prepare-commit-msg
+    - commit-msg
+    - post-commit
+    - pre-rebase
+    - post-checkout
+    - post-merge
+    - pre-push
+    - pre-receive
+    - update
+    - proc-receive
+    - post-receive
+    - post-update
+    - reference-transaction
+    - push-to-checkout
+    - pre-auto-gc
+    - post-rewrite
+    - sendemail-validate
+    - fsmonitor-watchman
+    - p4-changelist
+    - p4-prepare-changelist
+    - p4-post-changelist
+    - p4-pre-submit
+    - post-index-change
+
+# git expands the leading ~ in core.hooksPath itself.
+- name: Point git at the global hooks folder
+  community.general.git_config:
+    scope: global
+    name: core.hooksPath
+    value: ~/.config/git/hooks
