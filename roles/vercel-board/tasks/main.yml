@@ -24,6 +24,8 @@
 
 # The OpenClaw gateway is a service, so its agents' tool shells never read the shell rc files. It
 # loads ~/.openclaw/.env at start (cliproxy-tier upserts its key there and keeps other lines).
+# No restart here: a restart can drop a running turn, so the one-time reload after this line first
+# lands is a hand rollout step at an idle point (coding-agent devops/vercel-board/README.md, Q1417).
 - name: Give OpenClaw's gateway BOARD_URL
   ansible.builtin.lineinfile:
     path: "{{ lookup('env', 'HOME') }}/.openclaw/.env"
@@ -31,4 +33,3 @@
     line: BOARD_URL={{ vercel_board_url }}
     create: false
   failed_when: false # no ~/.openclaw/.env: OpenClaw is not onboarded here
-  notify: Restart OpenClaw's gateway

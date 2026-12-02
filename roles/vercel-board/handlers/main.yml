@@ -1,5 +1,0 @@
----
-# Runs only when BOARD_URL was added, so once per host; a restart drops a turn that is running.
-- name: Restart OpenClaw's gateway
-  ansible.builtin.command: openclaw gateway restart
-  changed_when: true
