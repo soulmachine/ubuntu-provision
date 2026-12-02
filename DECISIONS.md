@@ -872,3 +872,14 @@
 **Outcome:** applied
 **Ref:** `roles/git-hooks/files/hook`, `roles/git-hooks/defaults/main.yml`
 **Supersedes:** the host list of Q85
+
+## Q87 — git-hooks/pin-output-format — deviation
+
+**Question:** Q86 blocks only when ty's output has its `Found N diagnostic(s)` line. A repo whose ty config sets `[terminal] output-format` to `github`, `gitlab` or `junit` prints no such line, so real errors passed. Does forced color break the match too?
+**Options considered:** trust the exit code alone (uv's launch failure and ty's errors share exit 1) / parse JSON output (needs a parser the hook does not have) / pin `--output-format concise --color never` on the command line and keep the summary match (chosen)
+**Chosen:** The hook runs `uvx ty check --ignore import-not-found --force-exclude --no-progress --output-format concise --color never -- <files>`. Command-line options beat the repo's `pyproject.toml` or `ty.toml` settings. Limit, documented in the script: the verdict rests on ty keeping its summary wording.
+**Decided-by:** advisor
+**Justification:** Tested in a scratch repo with a bad staged file. The previous hook let the commit through with `output-format` set to github, gitlab or junit in `pyproject.toml`, or github in `ty.toml`; it blocked with full or concise. The new hook blocks in all those cases and with `FORCE_COLOR=1 CLICOLOR_FORCE=1`. ty leaves piped output uncolored under those variables, and even `--color always` prints the summary line without color codes. The 10-case matrix of Q86 still passes, including the uv exit-1 runner failure (fails open).
+**Outcome:** applied
+**Ref:** `roles/git-hooks/files/hook`
+**Supersedes:** —

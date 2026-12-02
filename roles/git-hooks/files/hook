@@ -31,7 +31,11 @@ ty_check() {
   # shortcut: ty reads the files on disk, not the staged blobs, so a partly staged file is checked
   # as it is in the work tree; check the index (git checkout-index into a temp dir) if that bites.
   # import-not-found: most scripts here run with no environment ty can see.
-  out=$("$uvx" ty check --ignore import-not-found --force-exclude --no-progress -- "$@" 2>&1)
+  # --output-format and --color are pinned on the command line, which beats a repo's [terminal]
+  # config: the verdict test below reads concise, uncolored output (github/gitlab/junit print no
+  # summary line). Limit: it rests on ty keeping that summary wording.
+  out=$("$uvx" ty check --ignore import-not-found --force-exclude --no-progress \
+    --output-format concise --color never -- "$@" 2>&1)
   rc=$?
   printf '%s\n' "$out"
   # Block only on ty's own verdict: exit 1 with its "Found N diagnostic(s)" summary. uv also exits 1
