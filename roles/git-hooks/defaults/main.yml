@@ -1,0 +1,14 @@
+---
+# `hostname -s` of every host Frank owns. Company hosts stay out: archs-mac-mini,
+# macbook-pro-nickel, dev-server-frank, dev-server-frank-lume.
+# shortcut: grokbot-box's short hostname was not seen (it was offline on 2026-12-01), so both its
+# alias and its tailnet name are listed; drop the wrong one once it answers.
+git_hooks_hosts:
+  - mac-mini-m6
+  - mac-mini-m2
+  - macbook-pro-m3
+  - mac-studio-m3
+  - mac-mini-2018-omarchy
+  - supermicro
+  - grokbot-box
+  - grok-bot-vm

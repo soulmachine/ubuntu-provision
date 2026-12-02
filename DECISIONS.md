@@ -850,3 +850,14 @@
 **Outcome:** applied
 **Ref:** `roles/git-hooks/`; macbook-provision Q333
 **Supersedes:** —
+
+## Q85 — git-hooks/own-hosts-gate — deviation
+
+**Question:** Q84 put the `git-hooks` role in `main.yml` with no condition. The nightly `update-packages` sweep on m6 also provisions archs-mac-mini, dev-server-frank-lume and macbook-pro-nickel, and Frank set the scope to his own hosts. How should the role stay off the company hosts?
+**Options considered:** a denylist of company hosts / an allowlist of Frank's own hosts (chosen)
+**Chosen:** `tasks/main.yml` includes `install.yml` only when `hostname -s` is in `git_hooks_hosts` (`defaults/main.yml`): mac-mini-m6, mac-mini-m2, macbook-pro-m3, mac-studio-m3, mac-mini-2018-omarchy, supermicro, and grokbot-box under both `grokbot-box` and `grok-bot-vm`, because its short hostname was not seen (offline on 2026-12-01).
+**Decided-by:** human (Frank, grill Q2: own hosts only); agent (allowlist over denylist, the `hostname -s` gate as in `shared-mcp`)
+**Justification:** An allowlist keeps a new company host out by default. The role reached no company host before this gate: it was pushed and run by hand on the six own hosts, and the next sweep runs after this commit. Tested on m6: the gated role changed nothing on a converged host, and an empty `git_hooks_hosts` skipped it. A bare environment (`env -i HOME=$HOME PATH=/usr/bin:/bin`) still blocked a bad commit on m6 and supermicro, so a job started by launchd or cron gets the check.
+**Outcome:** applied
+**Ref:** `roles/git-hooks/`
+**Supersedes:** —

@@ -8,57 +8,9 @@
 # and, in a repo with LFS objects, to `git lfs`. A repo that sets its own local core.hooksPath
 # keeps it and gets no ty check.
 
-- name: Create the global git hooks folder
-  ansible.builtin.file:
-    path: ~/.config/git/hooks
-    state: directory
-    mode: "0755"
-
-- name: Install the global git hook script
-  ansible.builtin.copy:
-    src: hook
-    dest: ~/.config/git/hooks/hook
-    mode: "0755"
-
-# Every client-side hook name in githooks(5), plus the server-side ones, so no repo hook is lost.
-- name: Link every hook name to the script
-  ansible.builtin.file:
-    src: hook
-    dest: "~/.config/git/hooks/{{ item }}"
-    state: link
-  loop:
-    - applypatch-msg
-    - pre-applypatch
-    - post-applypatch
-    - pre-commit
-    - pre-merge-commit
-    - prepare-commit-msg
-    - commit-msg
-    - post-commit
-    - pre-rebase
-    - post-checkout
-    - post-merge
-    - pre-push
-    - pre-receive
-    - update
-    - proc-receive
-    - post-receive
-    - post-update
-    - reference-transaction
-    - push-to-checkout
-    - pre-auto-gc
-    - post-rewrite
-    - sendemail-validate
-    - fsmonitor-watchman
-    - p4-changelist
-    - p4-prepare-changelist
-    - p4-post-changelist
-    - p4-pre-submit
-    - post-index-change
-
-# git expands the leading ~ in core.hooksPath itself.
-- name: Point git at the global hooks folder
-  community.general.git_config:
-    scope: global
-    name: core.hooksPath
-    value: ~/.config/git/hooks
+# The nightly update-packages sweep also provisions the company hosts (archs-mac-mini, lume,
+# macbook-pro-nickel); the hook is for Frank's own hosts only, so this is an allowlist. The gate
+# lives here so a single-role run obeys it.
+- name: Install the global git hooks on Frank's own hosts
+  ansible.builtin.include_tasks: install.yml
+  when: lookup('pipe', 'hostname -s') in git_hooks_hosts
