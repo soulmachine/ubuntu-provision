@@ -861,3 +861,14 @@
 **Outcome:** applied
 **Ref:** `roles/git-hooks/`
 **Supersedes:** —
+
+## Q86 — git-hooks/scope-and-fail-open — deviation
+
+**Question:** Three gaps in the first `git-hooks` rollout: the host allowlist named grokbot-box under two guessed hostnames; the hook also checked staged `.pyi` files; and uv's own exit 1 (ty cannot be launched) was read as ty errors, so it blocked the commit instead of failing open.
+**Options considered:** keep the guesses / list only the six hosts that were deployed and checked (chosen); keep `.pyi` / staged `.py` only, as the grill said (chosen); block on any exit 1 / block only on exit 1 with ty's own `Found N diagnostic(s)` line (chosen)
+**Chosen:** `git_hooks_hosts` lists the six hosts only. grokbot-box stays unreachable and not deployed; add its `hostname -s` when it answers. The pathspec is `'*.py'`. The hook captures ty's output, prints it, and blocks only when ty exits 1 and its output has a `^Found [0-9]+ diagnostics?$` line. Any other non-zero exit prints a warning and lets the commit through.
+**Decided-by:** advisor
+**Justification:** The grill confirmed six hosts and "staged .py files", nothing more. uv exits 1 when it cannot spawn ty, the same code ty uses for errors, so the exit code alone cannot tell them apart. ty's summary line can. A test matrix of 10 cases, each staging a new file, passes: no .py staged, a good file with a space in its name, a missing import, a bad file (blocks), a .pyi only (passes), offline with an empty uv cache (passes; the `ty --version` probe fails first), a fake uvx that passes the probe and then exits 1 with no verdict (passes), no uvx (passes), a bare `env -i` environment with a bad file (blocks), and a repo hook that blocks (blocks). The previous hook fails the runner case.
+**Outcome:** applied
+**Ref:** `roles/git-hooks/files/hook`, `roles/git-hooks/defaults/main.yml`
+**Supersedes:** the host list of Q85

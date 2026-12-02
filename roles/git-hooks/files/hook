@@ -12,7 +12,7 @@ ty_check() {
 '
   set -f
   # shellcheck disable=SC2046  # word splitting on newlines is the point
-  set -- $(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR -- '*.py' '*.pyi')
+  set -- $(git -c core.quotePath=false diff --cached --name-only --diff-filter=ACMR -- '*.py')
   set +f
   unset IFS
   [ $# -eq 0 ] && return 0
@@ -31,15 +31,17 @@ ty_check() {
   # shortcut: ty reads the files on disk, not the staged blobs, so a partly staged file is checked
   # as it is in the work tree; check the index (git checkout-index into a temp dir) if that bites.
   # import-not-found: most scripts here run with no environment ty can see.
-  "$uvx" ty check --ignore import-not-found --force-exclude --no-progress -- "$@"
+  out=$("$uvx" ty check --ignore import-not-found --force-exclude --no-progress -- "$@" 2>&1)
   rc=$?
-  case $rc in
-    0) return 0 ;;
-    1) echo "git-hooks: ty found errors in the staged files. Fix them, or commit with --no-verify." >&2
-       return 1 ;;
-    *) echo "git-hooks: ty exited $rc (a config or internal error), skipping the ty check" >&2
-       return 0 ;;
-  esac
+  printf '%s\n' "$out"
+  # Block only on ty's own verdict: exit 1 with its "Found N diagnostic(s)" summary. uv also exits 1
+  # when it cannot launch ty, and that must not block.
+  if [ $rc -eq 1 ] && printf '%s\n' "$out" | grep -Eq '^Found [0-9]+ diagnostics?$'; then
+    echo "git-hooks: ty found errors in the staged files. Fix them, or commit with --no-verify." >&2
+    return 1
+  fi
+  [ $rc -ne 0 ] && echo "git-hooks: ty exited $rc without a verdict, skipping the ty check" >&2
+  return 0
 }
 
 if [ "$name" = pre-commit ]; then
