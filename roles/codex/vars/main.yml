@@ -3,9 +3,13 @@ codex_home: "{{ lookup('env', 'HOME') }}/.codex"
 
 # Plugins whose cache codex-plugin-retrust.py settles after Codex rebuilds it (tasks/retrust-watch.yml).
 codex_retrust_plugins: [ponytail@ponytail]
+# Hook sets in ~/.codex/hooks.json it trusts by exact command (HOOK_SETS in the script, upstream Q339).
+# The watcher then also watches hooks.json.
+codex_retrust_hooks: [paseo-follow-up]
 codex_retrust_cmd: >-
   sleep 30; date;{% for p in codex_retrust_plugins %}
-  python3 {{ role_path }}/files/codex-plugin-retrust.py {{ p }} --if-rebuilt;{% endfor %}
+  python3 {{ role_path }}/files/codex-plugin-retrust.py {{ p }} --if-rebuilt;{% endfor %}{% for h in codex_retrust_hooks %}
+  python3 {{ role_path }}/files/codex-plugin-retrust.py {{ h }};{% endfor %}
 
 # Skills Codex does not load (tasks/skills.yml). Codex fits its skill
 # list into ~22k characters; with ~310 skills every description was cut to ~5 characters, so these

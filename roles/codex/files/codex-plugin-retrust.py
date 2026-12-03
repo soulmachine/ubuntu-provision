@@ -2,6 +2,12 @@
 """Settle a Codex plugin's cache folder, then re-trust its hooks that Codex marks `modified`.
 
 Usage: codex-plugin-retrust.py <plugin>@<marketplace> [--if-rebuilt]
+       codex-plugin-retrust.py <hook set>
+
+A <hook set> (no `@`) names hooks outside any plugin, in ~/.codex/hooks.json, by their exact command
+(HOOK_SETS). Those are trusted when `untrusted` or `modified`, by the user's choice
+(macbook-provision Q339); there is no cache to settle. Codex keys them by position in hooks.json,
+so the watcher also runs on each hooks.json change.
 
 --if-rebuilt is the watcher's fast path (tasks/retrust-watch.yml, coding-agent Q899): every Codex
 session start touches the watched cache folder, and a rebuild always drops the `.npmrc` guard this
@@ -27,13 +33,26 @@ import subprocess
 import sys
 import time
 
+# The paseo follow-up plugin's four hooks (server/agent-hooks.ts in paseo-follow-up).
+_FOLLOW_UP = os.path.expanduser("~/.paseo/plugin-data/follow-up/agent-hook.mjs")
+HOOK_SETS = {
+    "paseo-follow-up": f"if [ -f '{_FOLLOW_UP}' ]; then node '{_FOLLOW_UP}'; fi # paseo-follow-up-hook",
+}
+
 plugin = sys.argv[1]
-name, market = plugin.split("@")
 codex = shutil.which("codex") or sys.exit("codex not on PATH")
 config = os.path.expanduser("~/.codex/config.toml")
 changed = False
-dirs = sorted(glob.glob(os.path.expanduser(f"~/.codex/plugins/cache/{market}/{name}/*/")))
-if "--if-rebuilt" in sys.argv[2:] and all(os.path.exists(d + ".npmrc") for d in dirs):
+if "@" in plugin:
+    name, market = plugin.split("@")
+    dirs = sorted(glob.glob(os.path.expanduser(f"~/.codex/plugins/cache/{market}/{name}/*/")))
+    def want(h):
+        return h["key"].startswith(plugin + ":") and h["trustStatus"] == "modified"
+else:
+    command, dirs = HOOK_SETS[plugin], []
+    def want(h):
+        return h.get("command") == command and h["trustStatus"] in ("untrusted", "modified")
+if "--if-rebuilt" in sys.argv[2:] and dirs and all(os.path.exists(d + ".npmrc") for d in dirs):
     print("ok")
     sys.exit(0)
 
@@ -54,24 +73,26 @@ for d in dirs:
 def hooks():
     p = subprocess.Popen([codex, "app-server"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                          stderr=subprocess.DEVNULL, text=True)
+    stdin, stdout = p.stdin, p.stdout
+    assert stdin and stdout  # both PIPE above
 
     def call(i, method, params):
-        p.stdin.write(json.dumps({"jsonrpc": "2.0", "id": i, "method": method, "params": params}) + "\n")
-        p.stdin.flush()
-        for line in p.stdout:
+        stdin.write(json.dumps({"jsonrpc": "2.0", "id": i, "method": method, "params": params}) + "\n")
+        stdin.flush()
+        for line in stdout:
             msg = json.loads(line)
             if msg.get("id") == i:
                 return msg
 
     call(1, "initialize", {"clientInfo": {"name": "codex-plugin-retrust", "version": "1"}})
-    p.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "initialized"}) + "\n")
-    p.stdin.flush()
+    stdin.write(json.dumps({"jsonrpc": "2.0", "method": "initialized"}) + "\n")
+    stdin.flush()
     r = call(2, "hooks/list", {})
     p.kill()
-    return [h for d in r["result"]["data"] for h in d["hooks"] if h["key"].startswith(plugin + ":")]
+    return [h for d in r["result"]["data"] for h in d["hooks"] if want(h)]
 
 
-todo = [h for h in hooks() if h["trustStatus"] == "modified"]
+todo = hooks()
 if todo:
     text = open(config).read()
     shutil.copy(config, f"{config}.bak-hooktrust-{time.strftime('%Y%m%d%H%M%S')}")
@@ -86,8 +107,8 @@ if todo:
             text = text.rstrip("\n") + f"\n\n{head}\n{body}\n"
         print(f"trust {h['key']}")
     open(config, "w").write(text)
-    left = [h["key"] for h in hooks() if h["trustStatus"] == "modified"]
-    assert not left, f"still modified after re-trust: {left}"
+    left = [h["key"] for h in hooks()]
+    assert not left, f"still not trusted after re-trust: {left}"
     changed = True
 
 print("changed" if changed else "ok")

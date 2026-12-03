@@ -17,6 +17,9 @@
 {% for p in codex_retrust_plugins %}
 		<string>{{ codex_home }}/plugins/cache/{{ p.split('@')[1] }}</string>
 {% endfor %}
+{% if codex_retrust_hooks %}
+		<string>{{ codex_home }}/hooks.json</string>
+{% endif %}
 	</array>
 	<key>StandardOutPath</key><string>{{ codex_home | dirname }}/Library/Logs/codex-plugin-retrust.log</string>
 	<key>StandardErrorPath</key><string>{{ codex_home | dirname }}/Library/Logs/codex-plugin-retrust.log</string>
