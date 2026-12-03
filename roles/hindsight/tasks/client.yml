@@ -255,6 +255,7 @@
        | select | list }}
 
 # direnv refuses a new or edited .envrc until it is allowed; `direnv exec` says "is blocked" then.
+# ~/coding-agent and ~/personal-agent carry board-name lines too (coding-agent Q1456); a missing one is skipped.
 - name: Allow the channel .envrc files in direnv
   ansible.builtin.command:
     argv: "{{ ['bash', '-c', _script, 'bash'] + _paths }}"
@@ -268,7 +269,8 @@
     _paths: >-
       {{ _hindsight_channels | map(attribute='dir') | map('regex_replace', '^', hindsight_home ~ '/')
          | map('regex_replace', '$', '/.envrc') | list
-         + (_hindsight_repo_envrc.files | map(attribute='path') | list) }}
+         + (_hindsight_repo_envrc.files | map(attribute='path') | list)
+         + [hindsight_home ~ '/coding-agent/.envrc', hindsight_home ~ '/personal-agent/.envrc'] }}
 
 # --- the agents it does not cover: the runtime's stdio MCP server ---------------------
 # rc 0 = the agent is installed and its config does not name the MCP server yet.

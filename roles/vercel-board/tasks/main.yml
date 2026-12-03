@@ -9,7 +9,7 @@
     nodejs_npm_package: "@vercel/board"
     nodejs_npm_cmd: vb
 
-# Picks the board name from the nearest .board-profile above the shell's folder, for every CLI.
+# Picks the board name from the nearest .envrc board line above the shell's folder, for every CLI (coding-agent Q1456).
 - name: Make the board-profile folder
   ansible.builtin.file:
     path: "{{ lookup('env', 'HOME') }}/.config/vercel-board"
