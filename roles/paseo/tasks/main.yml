@@ -158,8 +158,8 @@
 # they wait for it to be running. `paseo reload` applies config.json without the unit restart
 # above, which would kill the daemon's running agents. Install only, no update: `paseo plugin
 # update` re-trusts new unsandboxed code, so that stays a manual `paseo plugin update paseo-bots`.
-# better-paseo (upstream Q332) is the exception: the user chose to track upstream, so a
-# running copy is updated on every play.
+# better-paseo (upstream Q332) and follow-up (upstream Q338) are the exceptions: the user chose to
+# track upstream, so a running copy is updated on every play.
 # `default(..., true)`: under `--check` the skipped reads leave an empty stdout.
 - name: Enable Paseo plugins and install the plugins
   when: paseo_daemon_down is not defined
@@ -184,32 +184,46 @@
       changed_when: true
       when: "'paseo-bots' not in (paseo_plugins.stdout | default('[]', true) | from_json | map(attribute='id'))"
 
+    # Plugins that track upstream: better-paseo (upstream Q332) and follow-up (upstream Q338).
     # `plugin status` exits 1 for a plugin that is not configured. Anything not running
     # (absent, disabled, errored) gets `plugin add`; a running copy gets `plugin update`.
-    - name: Read the better-paseo plugin status
-      ansible.builtin.command: paseo plugin status better-paseo --json
-      register: paseo_better_before
+    - name: Read the tracked Paseo plugins' status
+      ansible.builtin.command: paseo plugin status {{ item.id }} --json
+      register: paseo_plugin_before
       changed_when: false
       failed_when: false
       check_mode: false
+      loop:  # id, and the `plugin add` source
+        - { id: better-paseo, source: roundreddot/better-paseo }
+        - { id: follow-up, source: tomgrin10/follow-up }
+      loop_control:
+        label: "{{ item.id }}"
 
-    - name: Install the better-paseo plugin
-      ansible.builtin.command: paseo plugin add roundreddot/better-paseo
+    - name: Install a tracked Paseo plugin that is not running
+      ansible.builtin.command: paseo plugin add {{ item.item.source }}
       changed_when: true
-      when: paseo_better_before.rc != 0 or (paseo_better_before.stdout | from_json | first).status != 'running'
+      when: item.rc != 0 or (item.stdout | from_json | first).status != 'running'
+      loop: "{{ paseo_plugin_before.results }}"
+      loop_control:
+        label: "{{ item.item.id }}"
 
-    # Diff the installed revision around the update, not its output. `--yes`: without it
-    # the update stops to ask for review.
-    - name: Update a running better-paseo plugin
-      when: paseo_better_before.rc == 0 and (paseo_better_before.stdout | from_json | first).status == 'running'
-      block:
-        - name: Update the better-paseo plugin
-          ansible.builtin.command: paseo plugin update better-paseo --yes --json
-          changed_when: false
+    # Diff the installed revision around the update, not its output.
+    # `--yes`: without it the update stops to ask for review.
+    - name: Update a running tracked Paseo plugin
+      ansible.builtin.command: paseo plugin update {{ item.item.id }} --yes --json
+      changed_when: false
+      when: item.rc == 0 and (item.stdout | from_json | first).status == 'running'
+      loop: "{{ paseo_plugin_before.results }}"
+      loop_control:
+        label: "{{ item.item.id }}"
 
-        - name: Check whether the better-paseo plugin changed
-          ansible.builtin.command: paseo plugin status better-paseo --json
-          register: paseo_better_after
-          changed_when: >-
-            (paseo_better_after.stdout | from_json | first).installation.currentRevision
-            != (paseo_better_before.stdout | from_json | first).installation.currentRevision
+    - name: Check whether a tracked Paseo plugin changed
+      ansible.builtin.command: paseo plugin status {{ item.item.id }} --json
+      register: paseo_plugin_after
+      changed_when: >-
+        (paseo_plugin_after.stdout | from_json | first).installation.currentRevision
+        != (item.stdout | from_json | first).installation.currentRevision
+      when: item.rc == 0 and (item.stdout | from_json | first).status == 'running'
+      loop: "{{ paseo_plugin_before.results }}"
+      loop_control:
+        label: "{{ item.item.id }}"
