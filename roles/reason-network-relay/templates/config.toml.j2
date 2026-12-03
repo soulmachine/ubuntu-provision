@@ -1,0 +1,12 @@
+# Managed by the reason-network-relay role (coding-agent Q1474). Plain HTTP on loopback: the
+# Cloudflare Tunnel connector ends TLS. QUIC address discovery and metrics stay off.
+http_bind_addr = "127.0.0.1:{{ reason_network_relay_port }}"
+enable_quic_addr_discovery = false
+enable_metrics = false
+
+# Only the team's machines (the roster's endpoint IDs on this host) may use the relay.
+access.allowlist = [
+{% for e in reason_network_relay_allowlist %}
+  "{{ e }}",
+{% endfor %}
+]

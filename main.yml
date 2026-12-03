@@ -50,6 +50,7 @@
     - hindsight
     - vercel-board
     - reason-network
+    - reason-network-relay
     - ponytail
     - pstack
     # paseo, orca and tailscale run systemd daemons, so a container whose PID 1 is not

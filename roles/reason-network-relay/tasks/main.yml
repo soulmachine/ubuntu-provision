@@ -1,0 +1,82 @@
+---
+# The Reason Network team's own iroh relay, reached at https://reason-network.soulmachine.io through
+# the Cloudflare Tunnel `reason-network` (coding-agent Q1474, devops/reason-network/README.md there).
+# Runs only on reason_network_relay_host; the tunnel and its connector are set up from coding-agent.
+- name: Run the team's iroh relay
+  when: ansible_facts['hostname'] == reason_network_relay_host
+  vars:
+    reason_network_relay_dir: "{{ lookup('env', 'HOME') }}/.local/lib/iroh-relay/{{ reason_network_relay_version }}"
+  block:
+    - name: Make the relay's folders
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ reason_network_relay_dir }}"
+        - "{{ lookup('env', 'HOME') }}/.config/iroh-relay"
+        - "{{ lookup('env', 'HOME') }}/.config/systemd/user"
+
+    - name: Download the pinned iroh-relay release
+      ansible.builtin.get_url:
+        url: "https://github.com/n0-computer/iroh/releases/download/v{{ reason_network_relay_version }}/{{ reason_network_relay_asset }}"
+        dest: "/tmp/{{ reason_network_relay_asset }}"
+        checksum: "sha256:{{ reason_network_relay_sha256 }}"
+        mode: "0644"
+
+    - name: Unpack iroh-relay
+      ansible.builtin.unarchive:
+        src: "/tmp/{{ reason_network_relay_asset }}"
+        dest: "{{ reason_network_relay_dir }}"
+        remote_src: true
+        creates: "{{ reason_network_relay_dir }}/iroh-relay"
+      notify: Restart the iroh relay
+
+    # This host is a team member, so it holds the roster. A new member needs one role run here.
+    - name: Read the team roster
+      ansible.builtin.command: reason-network team --json
+      register: reason_network_relay_team
+      changed_when: false
+      check_mode: false
+
+    - name: Work out the allowlist
+      ansible.builtin.set_fact:
+        reason_network_relay_allowlist: >-
+          {{ (reason_network_relay_team.stdout | from_json).members
+             | map(attribute='endpoint') | select('match', '^[0-9a-f]{64}$') | sort | unique }}
+
+    # An empty or tiny list would lock the team out of its only relay.
+    - name: Check the allowlist
+      ansible.builtin.assert:
+        that: reason_network_relay_allowlist | length >= 2
+        fail_msg: "reason-network team --json gave {{ reason_network_relay_allowlist | length }} endpoint IDs"
+
+    - name: Write the relay config
+      ansible.builtin.template:
+        src: config.toml.j2
+        dest: "{{ lookup('env', 'HOME') }}/.config/iroh-relay/config.toml"
+        mode: "0644"
+      notify: Restart the iroh relay
+
+    - name: Install the relay unit
+      ansible.builtin.template:
+        src: iroh-relay.service.j2
+        dest: "{{ lookup('env', 'HOME') }}/.config/systemd/user/iroh-relay.service"
+        mode: "0644"
+      notify: Restart the iroh relay
+
+    - name: Start the relay
+      ansible.builtin.systemd_service:
+        name: iroh-relay
+        scope: user
+        daemon_reload: true
+        enabled: true
+        state: started
+      when: not ansible_check_mode
+
+    - name: Wait for the relay on 127.0.0.1:{{ reason_network_relay_port }}
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: "{{ reason_network_relay_port }}"
+        timeout: 30
+      when: not ansible_check_mode

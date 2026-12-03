@@ -1,0 +1,12 @@
+---
+# The Reason Network team's own iroh relay (coding-agent Q1474, devops/reason-network/README.md
+# there). Keyed by ansible_hostname: the role does nothing on any other host.
+reason_network_relay_host: mac-mini-2018-omarchy
+# The iroh version in reason-network's Cargo.lock (v0.12.17 pins iroh and iroh-relay 1.4.1). A relay
+# newer or older than the clients' iroh is the main risk, so upgrade by hand, together.
+reason_network_relay_version: "1.4.1"
+# n0 publishes no checksum file; this is the release asset's own sha256.
+reason_network_relay_asset: "iroh-relay-v{{ reason_network_relay_version }}-x86_64-unknown-linux-musl.tar.gz"
+reason_network_relay_sha256: 75254641e3fad7fcbac6dee4d485556fbe06ef708340a9d8810469270ba626b8
+# cloudflared@reason-network sends https://reason-network.soulmachine.io here (tunnels.sh).
+reason_network_relay_port: 3340

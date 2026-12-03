@@ -1,0 +1,12 @@
+# Managed by the reason-network-relay role (coding-agent Q1474).
+[Unit]
+Description=iroh relay for the Reason Network team
+After=network-online.target
+
+[Service]
+ExecStart={{ reason_network_relay_dir }}/iroh-relay --config-path %h/.config/iroh-relay/config.toml
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target
