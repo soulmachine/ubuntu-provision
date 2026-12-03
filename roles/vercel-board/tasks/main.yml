@@ -10,6 +10,12 @@
     nodejs_npm_cmd: vb
 
 # Picks the board name from the nearest .board-profile above the shell's folder, for every CLI.
+- name: Make the board-profile folder
+  ansible.builtin.file:
+    path: "{{ lookup('env', 'HOME') }}/.config/vercel-board"
+    state: directory
+    mode: "0755"
+
 - name: Install the board-profile lookup
   ansible.builtin.copy:
     src: board-profile.sh
