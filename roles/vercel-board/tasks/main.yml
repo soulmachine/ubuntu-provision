@@ -36,6 +36,8 @@
     block: |
       export BOARD_URL={{ vercel_board_url }}
       [ -r "$HOME/.config/vercel-board/board-profile.sh" ] && . "$HOME/.config/vercel-board/board-profile.sh"
+      # bash -c tool shells (pi, kimi, hermes, dsh) read no rc file, only BASH_ENV; keep one set elsewhere.
+      [ -n "${BASH_ENV:-}" ] || export BASH_ENV="$HOME/.config/vercel-board/board-profile.sh"
 
 # The OpenClaw gateway is a service, so its agents' tool shells never read the shell rc files. It
 # loads ~/.openclaw/.env at start (cliproxy-tier upserts its key there and keeps other lines).
