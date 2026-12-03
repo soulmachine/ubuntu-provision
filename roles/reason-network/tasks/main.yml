@@ -1,0 +1,49 @@
+---
+# Reason Network: keep usage reports local and Reason's cloud sessions off (coding-agent Q1470,
+# devops/reason-network/README.md there). Configuration only: rollout.sh there installs and signs in.
+- name: Look for a Reason Network install
+  ansible.builtin.stat:
+    path: "{{ lookup('env', 'HOME') }}/.reason/network/config.toml"
+  register: reason_network_config
+
+- name: Configure Reason Network
+  when: reason_network_config.stat.exists and ansible_facts['hostname'] not in reason_network_skip_hosts
+  block:
+    - name: Turn off Reason's cloud sessions as message targets
+      ansible.builtin.lineinfile:
+        path: "{{ reason_network_config.stat.path }}"
+        regexp: '^reason\s*='
+        line: reason = false
+      notify: Restart the Reason Network daemon
+
+    # A drop-in, so Reason's `setup` can rewrite the unit without losing it. The uploader
+    # (`reason network __relay`) is the daemon's child, so it inherits this.
+    - name: Make the daemon's drop-in folder
+      ansible.builtin.file:
+        path: "{{ lookup('env', 'HOME') }}/.config/systemd/user/com.reasonmachines.network.service.d"
+        state: directory
+        mode: "0755"
+
+    - name: Keep the daemon's usage reports local
+      ansible.builtin.copy:
+        dest: "{{ lookup('env', 'HOME') }}/.config/systemd/user/com.reasonmachines.network.service.d/no-track.conf"
+        content: |
+          # Managed by the reason-network role (coding-agent Q1470).
+          [Service]
+          Environment=DO_NOT_TRACK=1
+        mode: "0644"
+      notify: Restart the Reason Network daemon
+
+    # Reason's README: set it "when running a Reason command" too. Other tools that honor
+    # DO_NOT_TRACK stop their telemetry as well, which fits the intent.
+    - name: Export DO_NOT_TRACK in ~/.bashrc
+      ansible.builtin.blockinfile:
+        path: "{{ lookup('env', 'HOME') }}/.bashrc"
+        marker: "# --- {mark} ---"
+        marker_begin: "reason-network (managed)"
+        marker_end: "end reason-network"
+        insertbefore: '^case \$- in'
+        create: true
+        mode: "0600"
+        validate: bash -n %s
+        block: export DO_NOT_TRACK=1

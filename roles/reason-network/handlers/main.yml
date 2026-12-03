@@ -1,0 +1,19 @@
+---
+# Mailboxes and session names survive a daemon restart (the engine's DESIGN.md). While the unit is
+# down, an agent's MCP client can start an on-demand daemon that takes the lock with the agent's
+# environment (no DO_NOT_TRACK; seen on m6). The service daemon then waits on the lock, so stop the
+# stray and let the service take it.
+- name: Restart the Reason Network daemon
+  ansible.builtin.shell: |
+    u=com.reasonmachines.network.service; l="$HOME/.reason/network/daemon.lock"
+    systemctl --user daemon-reload
+    systemctl --user restart "$u"
+    for _ in $(seq 30); do
+      s=$(systemctl --user show -p MainPID --value "$u")
+      o=$(cat "$l" 2>/dev/null)
+      [ "${s:-0}" != 0 ] && [ "$o" = "$s" ] && exit 0
+      [ "${s:-0}" != 0 ] && [ -n "$o" ] && [ "$o" != "$s" ] && kill -TERM "$o" 2>/dev/null
+      sleep 1
+    done
+    echo "service daemon ${s:-?} does not hold the lock (${o:-none})" >&2; exit 1
+  changed_when: true

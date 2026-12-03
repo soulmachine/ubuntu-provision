@@ -1,0 +1,4 @@
+---
+# archs-mac-mini is signed in with ArchAuto's own Reason account (`tech`), so its reports and its
+# use of Reason's cloud are ArchAuto's choice (coding-agent Q1470). Keyed by ansible_hostname.
+reason_network_skip_hosts: [archs-mac-mini]
