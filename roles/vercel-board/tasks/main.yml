@@ -16,11 +16,12 @@
     state: directory
     mode: "0755"
 
-- name: Install the board-profile lookup
+- name: Install the board-profile lookup and the init script the shell block sources
   ansible.builtin.copy:
-    src: board-profile.sh
-    dest: "{{ lookup('env', 'HOME') }}/.config/vercel-board/board-profile.sh"
+    src: "{{ item }}"
+    dest: "{{ lookup('env', 'HOME') }}/.config/vercel-board/{{ item }}"
     mode: "0644"
+  loop: [board-profile.sh, init.sh]
 
 # Above the `case $- in` guard, so non-interactive shells and agent tool shells get it too.
 - name: Export BOARD_URL in ~/.bashrc
@@ -35,9 +36,7 @@
     validate: bash -n %s
     block: |
       export BOARD_URL={{ vercel_board_url }}
-      [ -r "$HOME/.config/vercel-board/board-profile.sh" ] && . "$HOME/.config/vercel-board/board-profile.sh"
-      # bash -c tool shells (pi, kimi, hermes, dsh) read no rc file, only BASH_ENV; keep one set elsewhere.
-      [ -n "${BASH_ENV:-}" ] || export BASH_ENV="$HOME/.config/vercel-board/board-profile.sh"
+      [ -r ~/.config/vercel-board/init.sh ] && . ~/.config/vercel-board/init.sh
 
 # The OpenClaw gateway is a service, so its agents' tool shells never read the shell rc files. It
 # loads ~/.openclaw/.env at start (cliproxy-tier upserts its key there and keeps other lines).
