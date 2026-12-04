@@ -11,3 +11,24 @@
     path: "{{ lookup('env', 'HOME') }}/.bashrc"
     line: 'eval "$(direnv hook bash)"'
     regexp: 'direnv hook bash'
+
+# Trusts these .envrc files whatever their content, so a git pull that edits one does not block it
+# until the next provision run (macbook-provision Q341). Only soulmachine can push to the three repos.
+- name: Create the direnv config folder
+  ansible.builtin.file:
+    path: "{{ lookup('env', 'HOME') }}/.config/direnv"
+    state: directory
+    mode: "0755"
+
+- name: Whitelist the fleet repos' .envrc files in direnv
+  ansible.builtin.copy:
+    dest: "{{ lookup('env', 'HOME') }}/.config/direnv/direnv.toml"
+    mode: "0644"
+    content: |
+      # Managed by the provisioning repo's direnv role. Edit it there: the next run overwrites this file.
+      [whitelist]
+      exact = [
+        "{{ lookup('env', 'HOME') }}/coding-agent/.envrc",
+        "{{ lookup('env', 'HOME') }}/personal-agent/.envrc",
+        "{{ lookup('env', 'HOME') }}/.agents/.envrc",
+      ]
