@@ -80,3 +80,31 @@
   ansible.builtin.command: agent-sync --version
   register: agent_sync_after
   changed_when: agent_sync_after.stdout != (agent_sync_installed.stdout | default(''))
+
+# --- Checks that ship in ~/.agents itself (the 2026-12-07 agent-text audit turned
+# prose rules into code). Only a git clone of ~/.agents has hooks; a synced copy is skipped.
+- name: Check whether ~/.agents is a git clone
+  ansible.builtin.stat:
+    path: "{{ lookup('env', 'HOME') }}/.agents/.git"
+  register: agent_sync_dot_agents_git
+
+# A local hooksPath outranks the global git-hooks one, so ~/.agents runs its own ./check
+# (dead or orphan doc links, root size budget, secrets) on every commit.
+- name: Run ~/.agents' own lint on commit
+  community.general.git_config:
+    scope: local
+    repo: "{{ lookup('env', 'HOME') }}/.agents"
+    name: core.hooksPath
+    value: .githooks
+  when: agent_sync_dot_agents_git.stat.exists
+
+# A vendor key exported by a shell startup file makes pi and omp leave the gateway silently.
+# Fails the play on Frank's own hosts (git_hooks_hosts, from the git-hooks role that runs first);
+# company hosts follow their own rules, and a single-role run without that list skips it.
+- name: Check that no shell startup exports a vendor API key
+  ansible.builtin.command: "{{ lookup('env', 'HOME') }}/.agents/bin/check-vendor-keys"
+  changed_when: false
+  check_mode: false
+  when:
+    - lookup('pipe', 'hostname -s') in (git_hooks_hosts | default([]))
+    - lookup('ansible.builtin.fileglob', lookup('env', 'HOME') + '/.agents/bin/check-vendor-keys') | length > 0
