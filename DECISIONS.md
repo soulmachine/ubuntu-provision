@@ -894,3 +894,14 @@
 **Outcome:** applied
 **Ref:** `roles/direnv/tasks/main.yml`
 **Supersedes:** —
+
+## Q89 — paseo+codex/retire-follow-up-plugin — port
+
+**Question:** port upstream Q345, which retires the paseo `follow-up` plugin and the codex role's hook-set trust path.
+**Options considered:** —
+**Chosen:** the same edits as upstream: follow-up leaves the paseo role's tracked-plugin loop and README; the codex role drops `HOOK_SETS`, the stale-trust cleanup, `codex_retrust_hooks` and the hooks.json watch. The retrust helper and both templates are copied from upstream unchanged.
+**Decided-by:** user (upstream Q345)
+**Justification:** see upstream Q345. The one-time fleet sweep there also covers this repo's hosts.
+**Outcome:** applied
+**Ref:** `roles/paseo`, `roles/codex`, `.pre-commit-config.yaml`
+**Supersedes:** —

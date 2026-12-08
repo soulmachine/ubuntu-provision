@@ -1,13 +1,10 @@
 [Unit]
-Description=Watch the Codex plugin caches and hooks.json that codex-plugin-retrust settles
+Description=Watch the Codex plugin caches that codex-plugin-retrust settles
 
 [Path]
 {% for p in codex_retrust_plugins %}
 PathChanged={{ codex_home }}/plugins/cache/{{ p.split('@')[1] }}
 {% endfor %}
-{% if codex_retrust_hooks %}
-PathChanged={{ codex_home }}/hooks.json
-{% endif %}
 
 [Install]
 WantedBy=default.target

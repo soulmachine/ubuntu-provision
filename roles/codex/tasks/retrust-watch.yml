@@ -7,8 +7,6 @@
 # replaces everything beneath it but keeps its inode (measured on m2 2026-11-03), and the helper
 # writes only inside the <version> folder, so it never re-triggers itself. The 30 s delay lets the
 # plugin's own background `npm install` finish before the helper settles the folder.
-# With codex_retrust_hooks set it also watches ~/.codex/hooks.json, because Codex keys those hooks
-# by position and the trust goes stale when a tool rewrites the file (upstream Q339).
 
 # The gates and templates below read system, user_uid and user_shell. A single-role run
 # (`ansible localhost -m include_role -a name=codex`, or of skills, which depends on codex)

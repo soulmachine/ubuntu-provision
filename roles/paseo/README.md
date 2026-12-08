@@ -50,11 +50,12 @@ kills the daemon's running agents. Both steps wait for the daemon to be running.
 the plugin only when `paseo plugin ls` lacks it and never runs `paseo plugin update`, because each
 update trusts new code. Run that by hand.
 
-## The better-paseo, follow-up and genui plugins
+## The better-paseo and genui plugins
 
-The role also manages `better-paseo` (upstream DECISIONS Q332), `follow-up` (upstream Q338) and
-`genui` (upstream Q342), in the same block, after paseo-bots, with one loop over all three. If
+The role also manages `better-paseo` (upstream DECISIONS Q332) and `genui` (upstream Q342), in the
+same block, after paseo-bots, with one loop over both. `follow-up` (upstream Q338) was retired in
+upstream Q345. If
 `paseo plugin status <id> --json` does not show a plugin `running`, the role runs `paseo plugin add`
-with its source (`roundreddot/better-paseo`, `tomgrin10/follow-up`, `anh-chu/genui`). Otherwise it
+with its source (`roundreddot/better-paseo`, `anh-chu/genui`). Otherwise it
 runs `paseo plugin update <id> --yes` and reports a change only when `installation.currentRevision`
-differs. Unlike paseo-bots, all three track upstream, by the user's choice.
+differs. Unlike paseo-bots, both track upstream, by the user's choice.

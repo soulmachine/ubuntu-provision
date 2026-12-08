@@ -53,7 +53,7 @@ repos:
         files: ^roles/skills/
 
       # The retrust helper rewrites ~/.codex/config.toml by hand. The self-test pins that a
-      # table's `enabled` line survives a re-trust and that a stale hooks.json trust is dropped.
+      # table's `enabled` line survives a re-trust and that an emptied table is dropped.
       - id: codex-retrust-self-test
         name: codex-plugin-retrust self-test
         entry: python3 roles/codex/files/codex-plugin-retrust.py --self-test
