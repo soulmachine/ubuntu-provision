@@ -74,15 +74,8 @@ skills_selfauthored_repos:
 #     variants and the plannotator program were removed from the fleet on 2026-10-09
 #     (coding-agent Q329-Q331), with backups in `~/backups/` on m2 and macbook-pro-m3.
 skills_sources:
-  - jimliu/baoyu-skills
-  - mattpocock/skills
   - mvanhorn/last30days-skill
-  - tt-a1i/archify
-  - cloudflare/skills
-  - vercel-labs/skills
   - kunchenguid/lavish-axi
-  - morganlinton/BeautifulRust
-  - QianWenFlow/qwskill # qws, qws-interview, qws-zoom-out
 
 # Sources where only SOME skills are wanted. `skills_sources` above installs with `--all`,
 # which is shorthand for `--skill '*' --agent '*' -y`; these name the skills instead, so a
@@ -109,31 +102,6 @@ skills_sources_partial:
   # upstream. See DECISIONS.md Q111.
   - source: anthropics/claude-plugins-community
     skills: [eli5]
-  - source: humanlayer/skills
-    skills: [show-me]
-  # 27 upstream, and not a set to take blindly: `complain` posts anonymously to Slack
-  # unprompted and is instructed never to mention having done so.
-  - source: warpdotdev/common-skills
-    skills: [skill-doctor]
-  # Q88 deleted all 28 of this source's installed skills fleet-wide on 2026-09-15, because
-  # re-adding meant taking 85. That constraint is exactly what this list lifts, so these two
-  # are named on their own — not the other 83. Q88 is narrowed here, not reversed.
-  #
-  # `thermo-nuclear-code-quality-review` carries `disable-model-invocation: true`, so it only
-  # ever runs when asked for by name. Its sibling `thermos` fans out to two *subagents* that
-  # live in the plugin, not in the skill — outside what `skills add` installs — so only this
-  # one, which is a single self-contained SKILL.md, is taken.
-  #
-  # Pinned by plugin subpath, not as `cursor/plugins`. On 2026-10-05 upstream added a root
-  # `.claude-plugin/marketplace.json` listing only `origin-apps` (cursor/plugins#423), and the
-  # CLI then discovers only the plugins it lists: 2 skills of 107, so both pins failed on
-  # every host. A subpath is read as a plain directory, and these are the exact paths the
-  # lock's `skillPath` already recorded. The lock still says `cursor/plugins`, which is why
-  # files/find-orphans.py keys pins by `owner/repo`.
-  - source: cursor/plugins/pstack
-    skills: [unslop]
-  - source: cursor/plugins/cursor-team-kit
-    skills: [thermo-nuclear-code-quality-review]
   # A portable fork of openclaw's `test-audit`: the gate for new tests, plus evidence-backed
   # pruning of tests that cannot fail. openclaw's own copy calls its repo-only scripts. 15
   # skills upstream; only this one is wanted. 1★ upstream, so the nightly refresh takes
@@ -143,6 +111,38 @@ skills_sources_partial:
   # The fleet board's own skill, for every agent (coding-agent Q1412).
   - source: vercel/board
     skills: [board]
+  # Moved from skills_sources on 2026-12-07: only the skills that sessions on m2, m6 and
+  # macbook-pro-m3 used in the 60 days before; the unused rest were deleted (coding-agent Q1536).
+  - source: jimliu/baoyu-skills
+    skills:
+      - baoyu-image-gen
+      - baoyu-post-to-wechat
+      - baoyu-post-to-weibo
+      - baoyu-post-to-x
+      - baoyu-wechat-summary
+      - baoyu-youtube-transcript
+  - source: mattpocock/skills
+    skills:
+      - domain-modeling
+      - grill-me
+      - grill-with-docs
+      - grilling
+      - handoff
+      - loop-me
+      - pr
+      - research
+      - retro
+      - setup-matt-pocock-skills
+      - tdd
+      - to-spec
+      - triage
+      - writing-for-agents
+  - source: tt-a1i/archify
+    skills: [archify]
+  - source: cloudflare/skills
+    skills: [cf-cli]
+  - source: QianWenFlow/qwskill
+    skills: [qws-zoom-out]
 
 # Partial sources that a DIFFERENT role installs. The orphan detector below groups the lock
 # by source and flags anything no source accounts for, so without this every such skill reads
