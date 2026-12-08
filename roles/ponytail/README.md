@@ -30,7 +30,7 @@ has no plugin mechanism and is skipped.
 - **The pi package entry lives in `roles/pi/files/settings.json`.** The pi role installs and
   refreshes every package listed there, `git:github.com/DietrichGebert/ponytail` included, so this
   role has no pi task. It is unpinned on purpose, so the refresh tracks upstream.
-- **The OpenCode write keeps `opencode.json` at 0600**, the mode `jev-register-agents` sets.
+- **The OpenCode write keeps `opencode.json` at 0600**, because the file can hold API keys in MCP env blocks.
 - **Hermes's plugin scanner blocks ponytail, and the role treats that as expected.** `hermes plugins
   install` scans the tree first (`plugins.scan_on_install`, on by default). ponytail 4.9.0 gets a
   `dangerous` verdict from exactly two findings: the literal `/etc/passwd` in two

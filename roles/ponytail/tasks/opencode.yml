@@ -9,9 +9,8 @@
 # rewritten on converged runs. `to_nice_json(indent=2)` keeps the file's 2-space
 # layout; keys sort, but `$schema` sorts first anyway.
 #
-# The file carries API keys — jev-register-agents bakes them into its MCP env blocks and
-# chmods it 0600 — so the read, parse and write are no_log, and the write keeps 0600
-# rather than loosening it to 0644.
+# The file can carry API keys in MCP env blocks, so the read, parse and write are no_log,
+# and the write keeps 0600 rather than loosening it to 0644.
 - name: Ensure the OpenCode config directory exists
   ansible.builtin.file:
     path: "{{ ponytail_home }}/.config/opencode"

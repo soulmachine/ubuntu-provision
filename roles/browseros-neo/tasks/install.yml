@@ -60,7 +60,7 @@
   when: item.rc == 0
   changed_when: true
 
-# The files can carry API keys (jev-register-agents writes them into MCP env blocks), so the
+# The files can carry API keys in MCP env blocks, so the
 # read and the write are no_log and the write is 0600, as roles/ponytail/tasks/opencode.yml does.
 - name: Read the JSON-configured agents' MCP files
   ansible.builtin.slurp:
