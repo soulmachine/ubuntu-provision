@@ -905,3 +905,14 @@
 **Outcome:** applied
 **Ref:** `roles/paseo`, `roles/codex`, `.pre-commit-config.yaml`
 **Supersedes:** —
+
+## Q90 — paseo+codex/follow-up-sweep-outcome — port
+
+**Question:** port upstream Q346, which records the Q345 sweep outcome and corrects two of its claims.
+**Options considered:** —
+**Chosen:** no code change. On this repo's host the upstream Q345 sweep removed follow-up, dropped its four trust entries in `~/.codex/config.toml` and deleted its `plugin-data` folder. The codex role ran with 0 failures, and its path unit watches only the ponytail cache. Upstream Q346 also corrects Q345 on two points: `paseo plugin remove` deletes the hook entries itself, and a hooks.json hook's hash differs per host because its command embeds `$HOME`.
+**Decided-by:** agent (upstream Q346)
+**Justification:** see upstream Q346.
+**Outcome:** applied
+**Ref:** upstream Q345, Q346; this repo's Q89
+**Supersedes:** Q89 — its outcome only
