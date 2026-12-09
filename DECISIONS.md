@@ -916,3 +916,14 @@
 **Outcome:** applied
 **Ref:** upstream Q345, Q346; this repo's Q89
 **Supersedes:** Q89 — its outcome only
+
+## Q91 — apt/cua-spaces-cli-link — deviation
+
+**Question:** The Cua Spaces GUI app (`cua-spaces` .deb, installed by hand on supermicro) bundles the `cua` CLI at `/opt/Cua Spaces/resources/native/cua` but puts nothing on PATH. Q8 skipped upstream's cua role. Should the playbook expose the CLI?
+**Options considered:** a ported cua role / one gated symlink task in the apt role / nothing
+**Chosen:** The apt role links `~/.local/bin/cua` to the bundled CLI when that file exists, like its `fd` link. The playbook still does not install the app, so the cua role stays omitted.
+**Decided-by:** human (Frank asked for the link on 2026-12-09)
+**Justification:** One link, skipped on hosts without the app. Upstream's cua role is macOS TCC and CuaDriver work with no Linux counterpart.
+**Outcome:** applied
+**Ref:** (this commit); Q8
+**Supersedes:** —
