@@ -1,0 +1,13 @@
+---
+cua_home: "{{ lookup('env', 'HOME') }}"
+cua_bin: "{{ cua_home }}/.local/bin/cua"
+cua_driver_bin: "{{ cua_home }}/.local/bin/cua-driver"
+# Upstream's own manifest: the latest app and CLI versions, with a sha256 per artifact.
+cua_manifest_url: https://github.com/trycua/cua/releases/download/cua-install-latest/release-artifacts.json
+cua_driver_install_url: https://cua.ai/driver/install.sh
+cua_platform: "linux-{{ 'arm64' if ansible_facts['architecture'] in ['aarch64', 'arm64'] else 'x64' }}"
+cua_app_native_cli: /opt/Cua Spaces/resources/native/cua
+cua_app_settings: "{{ cua_home }}/.config/Cua Spaces/settings.json"
+cua_app_pending: "{{ cua_home }}/.cache/cua-spaces-updater/pending"
+cua_agent_setup_ledger: "{{ cua_home }}/.cua/agent-setup.json"
+cua_host_json: "{{ cua_home }}/.cua/host/host.json"

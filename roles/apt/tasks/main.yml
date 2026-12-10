@@ -80,21 +80,6 @@
     state: link
     force: true
 
-# The Cua Spaces app (.deb, installed by hand, not by this playbook) bundles the cua CLI but
-# leaves it off PATH. Link it as `cua` when the app is present (Q91).
-- name: Check for the Cua Spaces app's bundled cua CLI
-  ansible.builtin.stat:
-    path: /opt/Cua Spaces/resources/native/cua
-  register: cua_spaces_cli
-
-- name: Symlink the Cua Spaces cua CLI -> ~/.local/bin/cua
-  ansible.builtin.file:
-    src: /opt/Cua Spaces/resources/native/cua
-    dest: "{{ lookup('env', 'HOME') }}/.local/bin/cua"
-    state: link
-    force: true
-  when: cua_spaces_cli.stat.exists
-
 - name: Ensure /etc/apt/keyrings exists
   become: true
   ansible.builtin.file:

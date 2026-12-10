@@ -90,7 +90,7 @@ pre-commit run --all-files
 
 ### Playbook 中的 Roles（`main.yml`）
 
-按 `main.yml` 中的执行顺序排列，顺序与上游 `macbook-provision` 一致，只是去掉了没有 Linux 版或属于 GUI 的 role（host-facts、homebrew、cua、cc-switch、ghostty、cmux、obsidian、apple-container、moshi、removemacai、macos-connectors、ego-browser、shared-mcp、gui-env、spotlight-exclusions、control-plane-hardening，后三者见 Q82）。
+按 `main.yml` 中的执行顺序排列，顺序与上游 `macbook-provision` 一致，只是去掉了没有 Linux 版或属于 GUI 的 role（host-facts、homebrew、cc-switch、ghostty、cmux、obsidian、apple-container、moshi、removemacai、macos-connectors、ego-browser、shared-mcp、gui-env、spotlight-exclusions、control-plane-hardening，后三者见 Q82）。
 
 | Role | 说明 |
 |------|------|
@@ -130,6 +130,7 @@ pre-commit run --all-files
 | agent-reach | 多渠道触达工具；上游只提供面向 AI agent 的安装文档，故由 `claude -p` 按文档驱动安装；不装 OpenCLI（依赖 claude-code、python、nodejs、github） |
 | playwright | 浏览器自动化：npm 全局 `playwright@latest`，`install-deps` 安装系统依赖，按 `--dry-run` 判断是否需要下载 Chromium，锁冲突时重试（依赖 nodejs） |
 | playwright-cli | Playwright CLI：npm 全局 `@playwright/cli@latest`，每次先删除再全局安装其 skill，按校验和判定变更（依赖 playwright） |
+| cua | [Cua](https://cua.ai)：**只在有桌面会话且默认 `graphical.target` 的主机**；按上游 `release-artifacts.json` 装最新的 Cua Spaces `.deb`（sha256 校验，版本变了才升级），关掉 App 自带的更新器，由 playbook 升级；`/opt/Cua Spaces/resources/native/cua` 被手工改过（`dpkg -V`）时暂停升级；把 App 自带的 `cua` 链接到 `~/.local/bin/cua`；用上游 `install.sh` 装 cua-driver，`cua-driver update --apply` 按版本差异更新；版本变了或 ledger 缺失时跑 `cua connect setup`（MCP 与 skill，不加 `--force`）；登录与 `cua host setup` 留给人，未登记时在 post_tasks 里提醒（Q92） |
 | agent-desktop | [agent-desktop](https://github.com/vercel-labs/agent-desktop)：agent 用的 computer use CLI，按 accessibility tree 观察并操作桌面 app；npm 全局 `agent-desktop`，其 postinstall 已加进 `~/.npmrc` 的 `allow-scripts`。Linux 上需要带 `at-spi2-core` 的图形会话，这里的主机都没有，所以只是装上（依赖 nodejs） |
 | hermes | Hermes 个人 agent（Nous Research），并把 `~/.hermes/SOUL.md` 链接到 `~/.agents/AGENTS.md`；Linux 主机常驻开机，无条件安装 |
 | browseros-neo | [BrowserOS neo](https://browseros.com)（给 agent 用的 Chromium 浏览器）：**仅 supermicro**（`browseros_neo_hosts`）；apt 安装上游 `https://cdn.browseros.com/download/BrowserOS_neo.deb`（包名 `browserclaw`，每次下载、版本变了才升级）；把 MCP 端点 `http://127.0.0.1:9010/mcp`（neo 的 proxy 端口；文档里的 9200 不对）注册给每个已安装的 agent：Claude Code、codex、copilot、grok、hermes 用各自的 `mcp add`，kimi、omp、opencode、crush 合并进各自的 JSON 配置；URL 不对就替换（pi 不支持 MCP）；首次安装上游 `browseros-neo` skill，之后由运行中的 neo 自己更新。不开机自启（依赖 claude-code、nodejs） |
@@ -155,7 +156,7 @@ pre-commit run --all-files
 
 - **shell 是 bash。** 上游用 zsh；这里每个 role 往 `~/.bashrc` 写别名、hook 与补全，都放在文件末尾（只对交互 shell 生效）；每个 shell 都要看到的行（PATH、`.env` 的密钥）放在 `case $- in` 守卫之上。
 - **没有 host-facts。** 上游按机型判断是否常驻开机；这里 Linux 主机一律常驻，hermes、ponytail、paseo 无条件安装。
-- **没有 GUI。** 上游的桌面应用、编辑器、cc-switch、ghostty、obsidian 等一概不装，也不留空 role。例外只有三个：browseros-neo 只装在 supermicro，bitwarden 与 1password 的桌面 App 只装在有桌面会话的主机。
+- **没有 GUI。** 上游的桌面应用、编辑器、cc-switch、ghostty、obsidian 等一概不装，也不留空 role。例外只有四个：browseros-neo 只装在 supermicro，bitwarden 与 1password 的桌面 App 和 cua（Cua Spaces 与 cua-driver）只装在有桌面会话的主机。
 - **apt 会升级。** `apt` role 每次 `full-upgrade`，对应上游的 `brew upgrade`；内核升级后需要手工重启。
 - **gateway 是前提。** agent-reach 与 pi 的默认模型都走 mac-mini-m2 上的 CLIProxyAPI（`CLIPROXY_API_KEY` / `CLIPROXY_BASE_URL` 与 claude 的网关配置由 `cliproxy-tier` 写到每台机器）。没有这些的机器上，这几个 role 会直接失败，这是有意的。
 
@@ -210,4 +211,5 @@ pre-commit run --all-files
 - **rename 钩子装上或更新后**，Codex 下次启动会问是否信任这个钩子，选「Trust all and continue」；已经在跑的 Claude Code 会话要打开一次 `/hooks` 或重启才会用上。
 - **agent-reach 只配好了零配置的渠道。** 其余渠道要 cookie 或点一下浏览器扩展。要补齐就自己交互式跑一次 `agent-reach doctor`。
 - **paseo 的配对**：`paseo daemon pair` 要人拿着设备扫码。
+- **cua 的登录**：`cua auth login --remote && cua host setup`，或在已登记的设备上 `cua host pair` 拿一次性码再跑 `cua host setup --pair <code>`。
 - **orca 的配对**：服务不打印配对链接；先停服务，在终端跑 `orca-ide serve --port 6768 --pairing-address <tailscale-ip>`，把链接贴进客户端的 **Add Server**。

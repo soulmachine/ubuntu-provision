@@ -927,3 +927,14 @@
 **Outcome:** applied
 **Ref:** (this commit); Q8
 **Supersedes:** —
+
+## Q92 — cua/port-with-spaces-app — port
+
+**Question:** Port upstream's `cua` role (Q8 skipped it). Upstream installs only cua-driver, starts its daemon and checks macOS TCC; Frank also wants the Cua Spaces app on Linux.
+**Options considered:** driver only / driver plus CLI / driver plus the full app (`install.sh --app-only` or a direct download)
+**Chosen:** A `cua` role after `playwright-cli`, on hosts with a session `.desktop` file and `graphical.target` only. It installs the latest Cua Spaces `.deb` from upstream's `release-artifacts.json` (sha256-checked), turns off the app's own updater (`autoUpdate`/`autoInstall` false in `~/.config/Cua Spaces/settings.json`) and deletes any update it downloaded, so the playbook owns upgrades. It holds the upgrade while `dpkg -V` shows `native/cua` changed: supermicro runs a local build with the ZFS rootfs fix (trycua/cua PR #9308, open). It links the app's CLI to `~/.local/bin/cua` (the Q91 tasks move here from the apt role), installs cua-driver with upstream's installer (`CUA_DRIVER_NO_TEST`, `CUA_DRIVER_NO_MODIFY_PATH`) and updates it with `update --apply` on a version diff. `cua connect setup` (plain and `--cua-driver`, `--mcp-command` in `~/.local/bin`, no `--force`) writes the MCP entries and skills when a version changed or `~/.cua/agent-setup.json` is missing. Sign-in and `cua host setup` stay manual; post_tasks warns, without failing, when `~/.cua/host/host.json` is missing. Dropped: TCC, Apple `container`, the daemon start, `/dev/uinput` access.
+**Decided-by:** human (grilling session with Frank, 2026-12-10)
+**Justification:** `install.sh --app-only` cannot pin the app, picks `.deb` or AppImage silently and can run a QEMU setup no flag skips; the manifest gives version and checksum in one read. Sign-in has no unattended path (browser, device code or one-time pair code). `/dev/uinput` lets the user inject input into any session; nothing needs background pixel input yet.
+**Outcome:** applied
+**Ref:** (this commit); Q8, Q91; upstream roles/cua, Q180
+**Supersedes:** Q91 — the link now lives in the cua role

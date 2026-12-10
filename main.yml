@@ -44,6 +44,7 @@
     - agent-reach
     - playwright
     - playwright-cli
+    - cua
     - agent-desktop
     - hermes
     - browseros-neo
@@ -140,3 +141,9 @@
         msg: "{{ orca_serve_down }}"
       when: orca_serve_down is defined
       tags: [agent-multiplexer]
+
+    # A warning, not a failure: sign-in needs a human, and the rest of cua works without it (Q92).
+    - name: Warn that this host is not in a Cua account
+      ansible.builtin.debug:
+        msg: "{{ cua_host_not_enrolled }}"
+      when: cua_host_not_enrolled is defined

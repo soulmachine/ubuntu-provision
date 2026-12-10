@@ -1,0 +1,200 @@
+---
+# --- the Cua Spaces app ----------------------------------------------------------
+- name: Read upstream's release manifest
+  ansible.builtin.uri:
+    url: "{{ cua_manifest_url }}"
+    return_content: true
+  register: cua_manifest
+  # Served as application/octet-stream, so uri leaves .json empty; the next task parses it.
+  check_mode: false
+
+- name: Pick the app's .deb from the manifest
+  ansible.builtin.set_fact:
+    cua_app_deb: >-
+      {{ (cua_manifest.content | from_json).artifacts
+         | selectattr('component', 'equalto', 'app')
+         | selectattr('platform', 'equalto', cua_platform)
+         | selectattr('kind', 'equalto', 'deb') | first }}
+
+- name: Read the installed app version
+  ansible.builtin.command: dpkg-query -W -f=${Version} cua-spaces
+  register: cua_app_installed
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# A hand-patched native/cua (supermicro's ZFS rootfs fix, trycua/cua PR #9308) would be lost to
+# an upgrade, so the upgrade waits until the patch is gone (Q92).
+- name: Check whether the app's bundled cua was patched by hand
+  ansible.builtin.command: dpkg -V cua-spaces
+  register: cua_app_verify
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: cua_app_installed.rc == 0
+
+- name: Note whether the bundled cua is patched
+  ansible.builtin.set_fact:
+    cua_app_patched: "{{ cua_app_verify.stdout_lines | default([]) | select('search', '/resources/native/cua$') | list | length > 0 }}"
+
+- name: Install or upgrade the Cua Spaces app
+  when:
+    - cua_app_installed.stdout != cua_app_deb.version
+    - not cua_app_patched
+  block:
+    - name: Download the Cua Spaces .deb
+      ansible.builtin.get_url:
+        url: "{{ cua_app_deb.url }}"
+        dest: "/tmp/{{ cua_app_deb.name }}"
+        checksum: "sha256:{{ cua_app_deb.sha256 }}"
+        mode: "0644"
+
+    - name: Install the Cua Spaces .deb
+      become: true
+      ansible.builtin.apt:
+        deb: "/tmp/{{ cua_app_deb.name }}"
+
+    - name: Remove the downloaded .deb
+      ansible.builtin.file:
+        path: "/tmp/{{ cua_app_deb.name }}"
+        state: absent
+
+- name: Report that the app upgrade is held for the patched cua
+  ansible.builtin.debug:
+    msg: >-
+      Holding cua-spaces at {{ cua_app_installed.stdout }} (latest {{ cua_app_deb.version }}):
+      {{ cua_app_native_cli }} differs from the package, and an upgrade would overwrite it.
+      Restore the shipped binary (or wait for a release with the fix) to let the upgrade run.
+  when: cua_app_patched and cua_app_installed.stdout != cua_app_deb.version
+
+# The playbook owns upgrades (Q92): the app's own updater would install a .deb through sudo on
+# quit, past the patch check above. Drop anything it already downloaded.
+- name: Remove an update the app already downloaded
+  ansible.builtin.file:
+    path: "{{ cua_app_pending }}"
+    state: absent
+
+- name: Read the app's settings
+  ansible.builtin.slurp:
+    src: "{{ cua_app_settings }}"
+  register: cua_app_settings_raw
+  failed_when: false
+
+- name: Create the app's settings folder
+  ansible.builtin.file:
+    path: "{{ cua_app_settings | dirname }}"
+    state: directory
+    mode: "0700"
+
+# `e30=` is base64 `{}`, for an app that has not run yet.
+- name: Turn off the app's own updater
+  ansible.builtin.copy:
+    dest: "{{ cua_app_settings }}"
+    content: "{{ _settings | combine({'autoUpdate': false, 'autoInstall': false}) | to_nice_json(indent=2) }}\n"
+    mode: "0600"
+  vars:
+    _settings: "{{ (cua_app_settings_raw.content | default('e30=') | b64decode | trim or '{}') | from_json }}"
+  when: _settings.autoUpdate | default(true) or _settings.autoInstall | default(true)
+
+# --- the cua CLI ------------------------------------------------------------------
+# The .deb puts only `cua-spaces` on PATH; its CLI stays inside /opt.
+- name: Link the app's cua CLI into ~/.local/bin
+  ansible.builtin.file:
+    src: "{{ cua_app_native_cli }}"
+    dest: "{{ cua_bin }}"
+    state: link
+    force: true
+
+# --- cua-driver ---------------------------------------------------------------------
+# Both the installer and `cua-driver update --apply` (which re-runs `curl | bash` with no flags)
+# read these: no self-test, which needs a display an ssh run lacks, and no ~/.bashrc edit,
+# since the mise role already puts ~/.local/bin on PATH.
+- name: Install cua-driver
+  ansible.builtin.shell: set -o pipefail; curl -fsSL {{ cua_driver_install_url }} | bash
+  args:
+    executable: /bin/bash
+    creates: "{{ cua_driver_bin }}"
+  environment: &cua_driver_env
+    CUA_DRIVER_NO_TEST: "1"
+    CUA_DRIVER_NO_MODIFY_PATH: "1"
+
+- name: Record the cua-driver version before updating
+  ansible.builtin.command: "{{ cua_driver_bin }} --version"
+  register: cua_driver_before
+  changed_when: false
+  check_mode: false
+
+- name: Update cua-driver
+  ansible.builtin.command: "{{ cua_driver_bin }} update --apply"
+  environment: *cua_driver_env
+  register: cua_driver_update
+  changed_when: false
+  failed_when: false
+
+- name: Warn that cua-driver could not check for an update
+  ansible.builtin.debug:
+    msg: "`cua-driver update --apply` exited {{ cua_driver_update.rc }}: {{ cua_driver_update.stderr | default('') | trim }}"
+  when: cua_driver_update.rc | default(0) != 0
+
+- name: Check whether cua-driver was updated
+  ansible.builtin.command: "{{ cua_driver_bin }} --version"
+  register: cua_driver_after
+  changed_when: cua_driver_after.stdout != cua_driver_before.stdout
+  check_mode: false
+
+# --- MCP entries and skills in every agent ------------------------------------------------
+# Re-run only when something new could change what they write. No --force: a skill folder
+# the skills role (agent-sync) put there stays.
+- name: Read the agent-setup ledger before connecting
+  ansible.builtin.stat:
+    path: "{{ cua_agent_setup_ledger }}"
+    checksum_algorithm: sha256
+  register: cua_ledger_before
+
+# The app's own `cua connect` and the driver installer point the MCP entries at /opt and at a
+# versioned release folder; the ledger records the command each entry runs.
+- name: Read the agent-setup ledger's MCP commands
+  ansible.builtin.slurp:
+    src: "{{ cua_agent_setup_ledger }}"
+  register: cua_ledger_raw
+  failed_when: false
+
+- name: Connect cua and cua-driver to every agent
+  ansible.builtin.command: "{{ item }}"
+  loop:
+    - "{{ cua_bin }} connect setup --agents all --yes --mcp-command {{ cua_bin }}"
+    - "{{ cua_bin }} connect setup --cua-driver --agents all --yes --mcp-command {{ cua_driver_bin }}"
+  changed_when: false
+  when: >-
+    not cua_ledger_before.stat.exists
+    or ('"' ~ cua_bin ~ '"') not in (cua_ledger_raw.content | default('') | b64decode)
+    or ('"' ~ cua_driver_bin ~ '"') not in (cua_ledger_raw.content | default('') | b64decode)
+    or cua_app_installed.stdout != cua_app_deb.version and not cua_app_patched
+    or cua_driver_after.stdout != cua_driver_before.stdout
+
+- name: Read the agent-setup ledger after connecting
+  ansible.builtin.stat:
+    path: "{{ cua_agent_setup_ledger }}"
+    checksum_algorithm: sha256
+  register: cua_ledger_after
+  changed_when: cua_ledger_after.stat.checksum | default('') != cua_ledger_before.stat.checksum | default('')
+
+# --- sign-in --------------------------------------------------------------------------
+# `cua auth login` needs a browser or a device code, and `cua host setup` a one-time pair code,
+# so a human finishes this. main.yml's post_tasks repeat the warning; it does not fail the play.
+- name: Check whether this host is in a Cua account
+  ansible.builtin.stat:
+    path: "{{ cua_host_json }}"
+  register: cua_host
+
+- name: Record that this host is not in a Cua account
+  ansible.builtin.set_fact:
+    cua_host_not_enrolled: >-
+      This host is not in a Cua account. Run `cua auth login --remote && cua host setup`
+      (or `cua host setup --pair <code>` with a code from `cua host pair` on an enrolled device).
+  when: not cua_host.stat.exists
+
+- name: Report that this host is not in a Cua account
+  ansible.builtin.debug:
+    msg: "{{ cua_host_not_enrolled }}"
+  when: not cua_host.stat.exists

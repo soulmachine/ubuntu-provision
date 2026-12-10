@@ -1,0 +1,30 @@
+---
+# Cua (https://cua.ai): the Cua Spaces app, its `cua` CLI, cua-driver, and their MCP entries and
+# skills in every agent. Desktop hosts only. Upstream's role installs only cua-driver and checks
+# macOS TCC; this port adds the app and drops TCC and Apple `container` (DECISIONS Q92).
+
+# Same probe as the 1password role (Q36), plus graphical.target, so a server that only pulled a
+# desktop package in (xrdp, VNC) stays out.
+- name: Look for a desktop session
+  ansible.builtin.find:
+    paths:
+      - /usr/share/xsessions
+      - /usr/share/wayland-sessions
+    patterns: "*.desktop"
+  register: cua_sessions
+
+- name: Read the default systemd target
+  ansible.builtin.command: systemctl get-default
+  register: cua_default_target
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Report that cua was skipped
+  ansible.builtin.debug:
+    msg: Skipping cua, because this host has no X11 or Wayland session or does not boot to graphical.target.
+  when: cua_sessions.matched == 0 or cua_default_target.stdout != 'graphical.target'
+
+- name: Install cua
+  ansible.builtin.include_tasks: install.yml
+  when: cua_sessions.matched > 0 and cua_default_target.stdout == 'graphical.target'
