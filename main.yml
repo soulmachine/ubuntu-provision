@@ -65,6 +65,7 @@
     - cloudflare
     - godaddy
     - multica-cli
+    - dolt
     - purelymail
     - email
     - role: tailscale

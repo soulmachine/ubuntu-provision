@@ -1,0 +1,36 @@
+---
+# dolt (https://github.com/dolthub/dolt) has no apt package, so upstream's install.sh
+# installs it. The script needs root, writes /usr/local/bin/dolt, and always overwrites
+# it with the release it pins, so the tasks below run it only when the installed
+# version differs from the latest release. amd64 and arm64 both supported.
+- name: Get the installed dolt version
+  ansible.builtin.command: /usr/local/bin/dolt version
+  register: dolt_version
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+# The release page's redirect names the newest tag, so no GitHub API call and no rate
+# limit, as roles/orca does. releases/latest/download/install.sh pins that same release.
+- name: Resolve the latest dolt release
+  ansible.builtin.uri:
+    url: https://github.com/dolthub/dolt/releases/latest
+    follow_redirects: none
+    status_code: [301, 302]
+  register: dolt_release
+  check_mode: false
+
+# `dolt version` prints "dolt version <semver>" and may add an upgrade notice, so match
+# the first semver rather than split the output.
+- name: Install or update dolt # noqa: command-instead-of-module risky-shell-pipe
+  become: true
+  ansible.builtin.shell: |
+    set -o pipefail
+    curl -fsSL https://github.com/dolthub/dolt/releases/latest/download/install.sh | bash
+  args:
+    executable: /bin/bash
+  changed_when: true
+  vars:
+    dolt_installed: "{{ dolt_version.stdout | default('') | regex_search('[0-9]+[.][0-9]+[.][0-9]+') | default('', true) }}"
+    dolt_latest: "{{ dolt_release.location | regex_search('/tag/v([0-9][^/]*)$', '\\1') | first }}"
+  when: dolt_installed != dolt_latest
