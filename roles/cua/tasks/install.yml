@@ -59,6 +59,11 @@
         path: "/tmp/{{ cua_app_deb.name }}"
         state: absent
 
+    - name: Restart the upgraded app and its daemon
+      ansible.builtin.include_tasks: restart.yml
+      vars:
+        cua_app_exec: /opt/Cua Spaces/cua-spaces
+
 - name: Report that the app upgrade is held for the patched cua
   ansible.builtin.debug:
     msg: >-

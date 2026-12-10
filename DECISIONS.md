@@ -938,3 +938,14 @@
 **Outcome:** applied
 **Ref:** (this commit); Q8, Q91; upstream roles/cua, Q180
 **Supersedes:** Q91 — the link now lives in the cua role
+
+## Q93 — cua/restart-after-upgrade — port
+
+**Question:** port macbook-provision ab0a65a (Q349): after an app upgrade the old cua daemon keeps running and the new CLI refuses it, so `cua mcp` fails (seen on mac-mini-m6). On Linux the same daemon is the parent of every running local Space's VM (supermicro's us-options-trading microVM runs under it), so a blind `cua daemon stop` would cut a VM's power.
+**Options considered:** always restart / restart only when no local Space runs / never restart
+**Chosen:** after an upgrade, `roles/cua/tasks/restart.yml` reads `cua spaces ls --json`. With no running local Space it runs `cua daemon stop` and, if the app was open, quits it and reopens it with `systemd-run --user` (the user manager carries the session's display). With a running Space it changes nothing and warns with the Space ids and the manual steps.
+**Decided-by:** user asked for the port (2026-12-10); agent for the running-Space guard
+**Justification:** a later `cua mcp` starts a fresh daemon from the new CLI, so stopping the old one is enough when nothing runs on it. The guard was tested on supermicro with us-options-trading running: it skipped the restart, warned, and the daemon kept its pid. The restart branch itself has not run on Linux.
+**Outcome:** applied
+**Ref:** (this commit); Q92; macbook-provision Q349 (ab0a65a)
+**Supersedes:** —

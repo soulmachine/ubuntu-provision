@@ -1,0 +1,41 @@
+---
+# After an upgrade the old daemon keeps running, and the new CLI refuses it ("is not this
+# app's"), so `cua mcp` fails (macbook-provision Q349, seen on mac-mini-m6). The daemon is also
+# the parent of every running local Space's VM, so it is restarted only when none runs (Q93).
+- name: List the Spaces before restarting the cua daemon
+  ansible.builtin.command: "{{ cua_bin }} spaces ls --json"
+  register: cua_spaces_ls
+  changed_when: false
+  failed_when: false
+
+- name: Find the local Spaces that are running
+  ansible.builtin.set_fact:
+    cua_running_spaces: >-
+      {{ ((cua_spaces_ls.stdout | default('', true) or '{}') | from_json).spaces | default([])
+         | selectattr('provider', 'equalto', 'local')
+         | selectattr('power_state', 'equalto', 'running')
+         | map(attribute='id') | list }}
+
+# The user manager carries the session's DISPLAY or WAYLAND_DISPLAY, so systemd-run reopens the
+# app on the desktop even from an ssh run.
+- name: Restart the cua daemon, and the app if it was open
+  ansible.builtin.shell: |
+    app=0
+    pgrep -x cua-spaces >/dev/null && app=1
+    "{{ cua_bin }}" daemon stop || true
+    if [ "$app" = 1 ]; then
+      pkill -x cua-spaces || true
+      sleep 3
+      systemd-run --user --collect --quiet "{{ cua_app_exec }}"
+    fi
+  changed_when: true
+  when: cua_running_spaces | length == 0
+
+- name: Report that the cua daemon still runs the old version
+  ansible.builtin.debug:
+    msg: >-
+      Cua Spaces was upgraded, but these Spaces are running, so the daemon that hosts them was
+      left on the old version: {{ cua_running_spaces | join(', ') }}. `cua mcp` may refuse it
+      until it restarts. Stop them (`cua spaces stop <id>`), then run `cua daemon stop` and
+      reopen the app.
+  when: cua_running_spaces | length > 0
