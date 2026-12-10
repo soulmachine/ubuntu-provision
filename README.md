@@ -124,6 +124,7 @@ pre-commit run --all-files
 | dima | Dim 的 Rust CLI（npm `dimcode-alpha`，命令 `dima`）；`dima` 本身经网关（`cliproxy-tier` 把网关写进 dima 自己的存储 `~/.dimcode-alpha`，作为它的 Custom Provider），Dim OAuth 登录在同一个 `/models` 里选，不需要 shim 或 `dima-origin`（coding-agent Q1046）（依赖 nodejs） |
 | cline | Cline 的 CLI（npm `cline`）；`cline` 本身经网关（`cliproxy-tier` 把网关写进 `~/.cline/data/settings/providers.json`），`cline -P cline` 用 Cline 账号登录，到下一次 `cliproxy-tier` 为止，不需要 shim 或 `cline-origin`（coding-agent Q1306）（依赖 nodejs） |
 | grok | Grok CLI（xAI，npm `@xai-official/grok`，首次运行时下载原生二进制到 `~/.grok/bin`）；`grok` 本身经网关（`cliproxy-tier` 把网关配置写入 `~/.grok`），用 xAI 登录时用 `grok-origin`（`~/.grok-origin`）（依赖 nodejs） |
+| antigravity | Google Antigravity CLI（命令 `agy`，通过官方 antigravity.google 脚本安装到 `~/.local/bin/agy`，之后由 agy 在后台自更新） |
 | dsh | DeepSeek Harness（npm `@deepseek-ai/dsh`，另装 npm 全局 `pnpm`，因为 `dsh plugin` 靠 PATH 上的 pnpm 装插件）；按 `roles/dsh/vars/main.yml` 每次对 `web`、`tui` 两个 profile 的每个 npm 插件跑 `dsh plugin --profile <p> add <spec>@latest`：缺的就装，旧的就升级，且都经过 dsh 的兼容性检查（`update` 不检查）；git 插件 `dsh-purge`（上游 `github:HunYiSage/dsh-purge`；`mmparko` 镜像停在 1.1.71，其 `{{cwd}}` 在 dsh 0.2.1-rc.2 上让每轮对话失败）装好后改用 `update dsh-purge` 拉到分支最新提交，其 postinstall 由 profile 的 `pnpm-workspace.yaml` 里 `allowBuilds: {dsh-purge: false}` 跳过（`dsh plugin add` 自己会把它加进 bundles；profile 层 `cordis.patch.yml` 里的本体 insert 由插件在每次 dsh 启动时自己补上）。按 `pnpm-lock.yaml` 前后校验和判断变更（不到一天的新版本被 pnpm 的 minimumReleaseAge 挡住，下次再装）。dsh 拒绝的插件（如与当前 dsh 不兼容的 `dsh-find-plugin`，或要求更新 dsh 的插件新版本）只打印警告并保留已装版本，等兼容版本发布后自动装上（依赖 nodejs） |
 | agent-sync | 把 `~/.agents/` 同步到每个已安装 agent 的技能目录与指令文件；从 GitHub release 下载 linux-x64/arm64 tar 包到 `~/.local/bin`，按最新 release 版本号更新，SHA256SUMS.txt 校验 |
 | skills | 用 `npx skills@latest add` 安装所有技能源到 `~/.agents/skills`（每次运行都刷新，以 store 指纹判断 changed），部分源按名单安装；用 `agent-sync adopt` 收编 `~/github.com/soulmachine/skills` 与 OpenSWE 仓库中的自写技能，`agent-sync sync` 扇出，并检查各 agent 的指令接线；孤儿目录只报告不删除（依赖 claude-code、codex、agent-sync） |
@@ -180,6 +181,7 @@ pre-commit run --all-files
 | dima | npm 全局 `dimcode-alpha` | 命令 `dima`，默认经网关；`dima exec` 要加 `--permission full-access` |
 | cline | npm 全局 `cline` | 命令 `cline`，默认经网关；带 prompt 时默认自动批准 |
 | grok | npm 全局 `@xai-official/grok` | 命令 `grok`；原生二进制在 `~/.grok/bin`；默认经网关，用 xAI 登录时用 `grok-origin` |
+| antigravity | 官方 `install.sh`（curl \| bash） | `~/.local/bin/agy`，命令是 **`agy`**，后台自更新 |
 | dsh | npm 全局 `@deepseek-ai/dsh`（加 `pnpm`） | 命令 `dsh`；插件在 `~/.dsh/profiles/<profile>/` |
 | agent-desktop | npm 全局 `agent-desktop` | 命令 `agent-desktop` |
 | agent-reach | **没有包管理器**，见下 | 由 `claude -p` 按上游文档安装 |

@@ -1,0 +1,8 @@
+---
+# Google Antigravity CLI (`agy`), per https://antigravity.google/download/. The official script
+# puts a native binary at ~/.local/bin/agy and runs `agy install` for the shell setup. agy updates
+# itself in the background, so the `creates:` guard is the whole idempotency story.
+- name: Install Antigravity CLI # noqa: command-instead-of-module risky-shell-pipe
+  ansible.builtin.shell: curl -fsSL https://antigravity.google/cli/install.sh | bash
+  args:
+    creates: "{{ lookup('env', 'HOME') }}/.local/bin/agy"
