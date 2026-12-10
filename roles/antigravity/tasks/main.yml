@@ -1,8 +1,59 @@
 ---
-# Google Antigravity CLI (`agy`), per https://antigravity.google/download/. The official script
-# puts a native binary at ~/.local/bin/agy and runs `agy install` for the shell setup. agy updates
-# itself in the background, so the `creates:` guard is the whole idempotency story.
+# Google Antigravity CLI (`agy`), per https://antigravity.google/download/. The official script installs a
+# native binary and runs `agy install` for the shell setup; agy then updates itself in the background, so the
+# `creates:` guard is the whole idempotency story. The binary lives outside ~/.local/bin: there,
+# cliproxy-tier's `agy` shim puts plain `agy` on the gateway, as for copilot (coding-agent Q1552).
+- name: Set the Antigravity CLI paths
+  ansible.builtin.set_fact:
+    antigravity_dir: "{{ lookup('env', 'HOME') }}/.local/share/antigravity-cli/bin"
+    antigravity_link: "{{ lookup('env', 'HOME') }}/.local/bin/agy"
+
+- name: Check for an agy binary in ~/.local/bin, where the first version of this role put it
+  ansible.builtin.stat:
+    path: "{{ antigravity_link }}"
+    get_checksum: false
+  register: antigravity_old
+  check_mode: false
+
+- name: Create the Antigravity CLI folder and ~/.local/bin
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop: ["{{ antigravity_dir }}", "{{ antigravity_link | dirname }}"]
+
+# A link, or cliproxy-tier's few-hundred-byte shim, stays; only the native binary (~266 MB) moves.
+- name: Move that agy binary to the Antigravity CLI folder
+  ansible.builtin.command: mv "{{ antigravity_link }}" "{{ antigravity_dir }}/agy"
+  when: antigravity_old.stat.exists and antigravity_old.stat.isreg and antigravity_old.stat.size > 1000000
+  changed_when: true
+
 - name: Install Antigravity CLI # noqa: command-instead-of-module risky-shell-pipe
-  ansible.builtin.shell: curl -fsSL https://antigravity.google/cli/install.sh | bash
+  ansible.builtin.shell: curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir "{{ antigravity_dir }}"
   args:
-    creates: "{{ lookup('env', 'HOME') }}/.local/bin/agy"
+    creates: "{{ antigravity_dir }}/agy"
+
+# install.sh always runs `agy install`, which prepends its folder to PATH in these files; that line would put
+# the real binary ahead of the shim. ~/.local/bin is on PATH without it.
+- name: Remove the Antigravity installer's PATH lines
+  ansible.builtin.replace:
+    path: "{{ lookup('env', 'HOME') }}/{{ item }}"
+    regexp: '\n*\n# Added by Antigravity CLI installer\nexport PATH="[^"\n]*"\n'
+    replace: "\n"
+  loop: [.zshrc, .zprofile, .bashrc, .bash_profile, .profile]
+  failed_when: false  # a file that does not exist
+
+- name: Check ~/.local/bin/agy again
+  ansible.builtin.stat:
+    path: "{{ antigravity_link }}"
+    get_checksum: false
+  register: antigravity_now
+  check_mode: false
+
+# Plain `agy` works before cliproxy-tier has run; cliproxy-tier replaces this link with its shim.
+- name: Link ~/.local/bin/agy to the binary
+  ansible.builtin.file:
+    src: "{{ antigravity_dir }}/agy"
+    dest: "{{ antigravity_link }}"
+    state: link
+  when: not antigravity_now.stat.exists or antigravity_now.stat.islnk
