@@ -1,10 +1,28 @@
 ---
-# cf — Cloudflare's CLI. https://blog.cloudflare.com/cf-cli-local-explorer/
-- name: Install cf CLI
-  community.general.npm:
-    name: cf
-    global: true
-    state: latest
+# cf — Cloudflare's CLI for the whole public API and for Workers projects; 1.0 went GA on
+# 2026-12-09. https://developers.cloudflare.com/cf/ — npm is its only channel, and `state: latest`
+# in npm_global also takes a beta install (which has no `cf self-update`) to 1.0.
+- name: Install cf from npm
+  ansible.builtin.include_role:
+    name: nodejs
+    tasks_from: npm_global
+  vars:
+    nodejs_npm_package: cf
+    nodejs_npm_cmd: cf
+
+# The script it writes calls `cf` at Tab time, so it never goes stale and one install is enough.
+- name: Install cf bash completion
+  ansible.builtin.command: cf complete bash --install
+  args:
+    creates: "{{ lookup('env', 'HOME') }}/.config/cloudflare/completions/cf.bash"
+
+- name: Source cf bash completion from .bashrc
+  ansible.builtin.lineinfile:
+    path: "{{ lookup('env', 'HOME') }}/.bashrc"
+    line: "[ -f ~/.config/cloudflare/completions/cf.bash ] && source ~/.config/cloudflare/completions/cf.bash"
+    regexp: cloudflare/completions/cf\.bash
+    create: true
+    mode: "0644"
 
 # The Cloudflare skills are installed by the `skills` role, which lists
 # cloudflare/skills in skills_sources and re-fetches it every play. They lived here
