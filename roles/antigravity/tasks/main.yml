@@ -2,7 +2,7 @@
 # Google Antigravity CLI (`agy`), per https://antigravity.google/download/. The official script installs a
 # native binary and runs `agy install` for the shell setup; agy then updates itself in the background, so the
 # `creates:` guard is the whole idempotency story. The binary lives outside ~/.local/bin: there,
-# cliproxy-tier's `agy` shim puts plain `agy` on the gateway, as for copilot (coding-agent Q1552).
+# cliproxy-tier's `agy` shim puts plain `agy` on the gateway, as for copilot (coding-agent Q1553).
 - name: Set the Antigravity CLI paths
   ansible.builtin.set_fact:
     antigravity_dir: "{{ lookup('env', 'HOME') }}/.local/share/antigravity-cli/bin"
