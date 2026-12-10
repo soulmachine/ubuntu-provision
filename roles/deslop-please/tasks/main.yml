@@ -1,0 +1,38 @@
+---
+# deslop-please: a linter for sloppy code structure (deep modules, narrow interfaces),
+# github.com/deterministic-machines/deslop-please. Upstream's install.sh checks the release
+# tarball's sha256 and writes ~/.local/bin/deslop-please. It has no self-update, so this role
+# runs the script again, pinned to the new tag, whenever a newer release is out.
+
+- name: Read the installed deslop-please version
+  ansible.builtin.command: "{{ lookup('env', 'HOME') }}/.local/bin/deslop-please --version"
+  register: deslop_installed
+  changed_when: false
+  failed_when: false
+  check_mode: false # read-only probe; run in --check so the gate below sees real state
+
+# The release page's redirect names the newest tag, so no GitHub API call and no rate limit.
+- name: Resolve the latest deslop-please release
+  ansible.builtin.uri:
+    url: https://github.com/deterministic-machines/deslop-please/releases/latest
+    follow_redirects: none
+    status_code: [301, 302]
+  register: deslop_release
+  check_mode: false
+
+- name: Work out the latest deslop-please version
+  ansible.builtin.set_fact:
+    deslop_latest: "{{ deslop_release.location | regex_search('/tag/v([0-9][^/]*)$', '\\1') | first }}"
+
+# Pinned to the tag the gate read, so a release published mid-run cannot make the diff lie.
+- name: Install or update deslop-please # noqa: command-instead-of-module risky-shell-pipe
+  ansible.builtin.shell: curl -fsSL https://raw.githubusercontent.com/deterministic-machines/deslop-please/main/install.sh | sh
+  environment:
+    DESLOP_PLEASE_VERSION: "{{ deslop_latest }}"
+  when: (deslop_installed.stdout | default('')) != 'deslop-please ' ~ deslop_latest
+  changed_when: false # the version diff below decides
+
+- name: Check whether deslop-please changed
+  ansible.builtin.command: "{{ lookup('env', 'HOME') }}/.local/bin/deslop-please --version"
+  register: deslop_after
+  changed_when: deslop_after.stdout != (deslop_installed.stdout | default(''))

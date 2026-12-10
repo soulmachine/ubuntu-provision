@@ -67,6 +67,7 @@
     - godaddy
     - multica-cli
     - dolt
+    - deslop-please
     - purelymail
     - email
     - role: tailscale

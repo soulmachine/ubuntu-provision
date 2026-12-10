@@ -147,6 +147,7 @@ pre-commit run --all-files
 | godaddy | GoDaddy 官方 CLI `gddy`（上游 install.sh 校验 sha256 后装入 `~/.local/bin`，按 `gddy update apply` 返回的 previousVersion/newVersion 差异更新）+ 官方 Claude Code 插件 [`gddy@godaddy`](https://github.com/godaddy/cli)（依赖 claude-code） |
 | multica-cli | 通过官方 install.sh 安装 multica CLI，并以相对路径链接其 skill |
 | dolt | [Dolt](https://github.com/dolthub/dolt)（可分支、合并的 SQL 数据库）：Ubuntu 无 apt 包，用上游 install.sh（需 root）装入 `/usr/local/bin`；版本由 releases/latest 的跳转得出，与 `dolt version` 不同才重装 |
+| deslop-please | [deslop-please](https://github.com/deterministic-machines/deslop-please) 代码结构 linter（深模块、窄接口）：上游 install.sh 校验 release 的 sha256 后装入 `~/.local/bin`；没有自更新，有新 release 时本 role 重新安装 |
 | purelymail | Purelymail API CLI，GitHub release 二进制装入 `~/.local/bin`，跟随最新 release；token 手工放在 `~/.profile` |
 | email | Himalaya 邮件 CLI + ortie OAuth CLI（GitHub release 二进制装入 `~/.local/bin`，跟随最新 release，Ubuntu 无 apt 包）+ Proton Mail Bridge（GitHub release 的 amd64 .deb，Proton 无 apt 源）；账号配置手工完成 |
 | tailscale | 从官方 apt 源安装 tailscale 并启用 systemd 服务；设了 `TAILSCALE_AUTH_KEY` 时自动加入 tailnet；设了 OAuth client 时关闭节点密钥过期 |
