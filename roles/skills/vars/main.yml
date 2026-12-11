@@ -112,7 +112,7 @@ skills_sources_partial:
   - source: vercel/board
     skills: [board]
   # Moved from skills_sources on 2026-12-07: only the skills that sessions on m2, m6 and
-  # macbook-pro-m3 used in the 60 days before; the unused rest were deleted (coding-agent Q1536).
+  # macbook-pro-m3 used in the 60 days before; the unused rest were deleted (coding-agent Q1556).
   - source: jimliu/baoyu-skills
     skills:
       - baoyu-image-gen
