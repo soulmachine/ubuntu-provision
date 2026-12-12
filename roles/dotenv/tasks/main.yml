@@ -64,7 +64,7 @@
         marker_end: "end ubuntu-provision .env"
         insertbefore: '^case \$- in'
         create: true
-        mode: "0644"
+        mode: "0600" # the block is credentials; omarchy-provision keeps ~/.bashrc 0600 too
         validate: bash -n %s
         block: |
           # Generated from the repo .env. Edit that file, then re-run. Do not hand-edit.

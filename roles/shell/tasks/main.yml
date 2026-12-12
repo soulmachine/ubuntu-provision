@@ -28,7 +28,7 @@
     line: 'source ~/.config/bash/rc'
     regexp: '^source ~/\.config/bash/rc$'
     create: true
-    mode: "0644"
+    mode: "0600" # dotenv writes credentials into ~/.bashrc
 
 # --- Migration off the oh-my-zsh role. Each task is a no-op on a host that never ran it. ---
 - name: Check current login shell

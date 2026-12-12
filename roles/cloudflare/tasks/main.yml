@@ -22,7 +22,7 @@
     line: "[ -f ~/.config/cloudflare/completions/cf.bash ] && source ~/.config/cloudflare/completions/cf.bash"
     regexp: cloudflare/completions/cf\.bash
     create: true
-    mode: "0644"
+    mode: "0600" # dotenv writes credentials into ~/.bashrc
 
 # The Cloudflare skills are installed by the `skills` role, which lists
 # cloudflare/skills in skills_sources and re-fetches it every play. They lived here
