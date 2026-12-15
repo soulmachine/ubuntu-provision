@@ -19,6 +19,6 @@
     "npm:pi-ask-user"
   ],
   "defaultProvider": "cliproxy",
-  "defaultModel": "deepseek-v4.1-flash",
+  "defaultModel": "deepseek-v4.1-flash-1214",
   "defaultThinkingLevel": "high"
 }
