@@ -98,6 +98,22 @@
     gather_subset: min
   when: ansible_facts['user_uid'] is not defined
 
+# The nodejs role reinstalls @getpaseo/cli on a new Node before this role runs, so the version
+# diff above sees no change after a Node upgrade, and the daemon stays on the old Node until
+# mise prunes it. So also restart when the running daemon's Node is not the current one.
+# A stopped daemon reports no daemonNode; the task below starts it on the current Node.
+- name: Read whether the Paseo daemon runs on an old Node
+  ansible.builtin.shell: |
+    set -o pipefail
+    d=$(paseo daemon status --json 2>/dev/null | jq -r '.daemonNode // empty')
+    if [ -n "$d" ] && [ "$d" != "$(node -p process.execPath)" ]; then echo stale; fi
+  args:
+    executable: /bin/bash
+  register: paseo_daemon_node
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
 # Restart on any change above: an npm install replaces the daemon's files and the pin removal
 # prunes the tree it started from, so a running daemon would be on deleted code, and a relay
 # change needs it to take effect. Otherwise just make sure it runs, including a unit someone
@@ -110,7 +126,8 @@
     enabled: true
     state: >-
       {{ 'restarted' if (paseo_unit is changed or paseo_relay_set is changed
-                         or paseo_cli_after is changed or paseo_mise_pin is changed)
+                         or paseo_cli_after is changed or paseo_mise_pin is changed
+                         or paseo_daemon_node.stdout == 'stale')
          else 'started' }}
   environment:
     XDG_RUNTIME_DIR: "/run/user/{{ ansible_facts['user_uid'] }}"

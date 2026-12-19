@@ -949,3 +949,25 @@
 **Outcome:** applied
 **Ref:** (this commit); Q92; macbook-provision Q349 (ab0a65a)
 **Supersedes:** —
+
+## Q94 — nodejs/repair-globals-without-commands — port
+
+**Question:** Port macbook-provision Q351: on every run, reinstall npm globals whose commands are missing, which an interrupted Node upgrade leaves behind?
+**Options considered:** port / skip (Linux hosts were not affected on 2026-12-19)
+**Chosen:** port, with the same script and tasks.
+**Decided-by:** agent (2026-12-19, provisioning repos stay in sync)
+**Justification:** this nodejs role has the same upgrade reinstall and the same gap. The detector reports nothing on supermicro. The role itself was not run here.
+**Outcome:** applied
+**Ref:** (this commit); macbook-provision Q351
+**Supersedes:** —
+
+## Q95 — paseo/restart-on-stale-node — port
+
+**Question:** Port macbook-provision Q352: restart the Paseo daemon when it runs on a Node other than the current one?
+**Options considered:** port / skip
+**Chosen:** port. The systemd restart task also restarts when the probe prints `stale`. The probe runs under bash, because dash may lack `pipefail`.
+**Decided-by:** agent (2026-12-19)
+**Justification:** same reason as Q352. The probe prints nothing on supermicro, whose daemon runs on the current Node 26.15.1. The role itself was not run here.
+**Outcome:** assumed
+**Ref:** (this commit); macbook-provision Q352
+**Supersedes:** —

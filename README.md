@@ -105,7 +105,7 @@ pre-commit run --all-files
 | git-hooks | 全局 `core.hooksPath` 指向 `~/.config/git/hooks`：一个脚本链接成每个 hook 名；`pre-commit` 对暂存的 `.py` 文件跑 `uvx ty check --ignore import-not-found`，有错误就拦下提交（`--no-verify` 跳过），uvx 或 ty 跑不起来时只警告放行；每个 hook 名随后交给仓库自己的 `.git/hooks/<名>`，有 LFS 对象的仓库交给 `git lfs`（Q84） |
 | mise | 运行时版本管理器（由 bootstrap.sh 独立安装）；本 role 用 `mise self-update` 保持其最新，并维护 `~/.bashrc` 里的三行（`~/.local/bin` 与 shims 的 PATH 在守卫之上，`mise activate bash` 在末尾）；go、nodejs、jdk 都建立在它之上 |
 | go | Go 语言（通过 mise 安装），按 `mise ls --json` 前后差异判定变更 |
-| nodejs | Node.js LTS（通过 mise 安装）并 `mise upgrade node` 到最新 LTS 补丁版；升级换上的新 Node 里没有任何 npm 全局包（它们留在旧 Node 下，旧 Node 随后被 mise 清理），本 role 先记下再按原版本装回，所以手动升级 Node 请跑 `ansible-playbook role.yml -e role_name=nodejs`，不要直接 `mise upgrade node` |
+| nodejs | Node.js LTS（通过 mise 安装）并 `mise upgrade node` 到最新 LTS 补丁版；升级换上的新 Node 里没有任何 npm 全局包（它们留在旧 Node 下，旧 Node 随后被 mise 清理），本 role 先记下再按原版本装回，所以手动升级 Node 请跑 `ansible-playbook role.yml -e role_name=nodejs`，不要直接 `mise upgrade node`；每次运行还会找出缺少命令链接的 npm 全局包（升级中途被打断时 npm 只解压了一半），卸载后按原版本重装 |
 | bun | Bun JavaScript 运行时；每次 `bun upgrade`，借用 `gh auth token` 绕过 GitHub API 限流，按版本差异判定变更 |
 | rust | Rust 工具链（通过官方 rustup 安装；额外含 rust-src、rust-analyzer 组件），按组件列表差异判定变更 |
 | jdk | JDK LTS（通过 mise 安装）并 `mise upgrade java` 到最新 LTS 补丁版 |

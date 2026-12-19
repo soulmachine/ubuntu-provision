@@ -95,3 +95,21 @@
                         | map('join', '@') | list }}"
   changed_when: true  # it runs only when the Node upgrade deleted them
   when: nodejs_after is changed and nodejs_globals | length > 0
+
+# The reinstall above runs only on the run that moves Node. When that run is killed during it (m6,
+# 2026-12-19: the update-packages routine exited with the playbook as its child), npm leaves package
+# folders with no commands and some files missing. `npm ls -g` lists them, so neither the next run
+# nor a same-version `npm install -g` repairs them, and every such CLI fails "not provided by the
+# active node". So check on every run, and uninstall before installing so npm unpacks them again.
+- name: Find npm globals whose commands are missing
+  ansible.builtin.shell: node {{ role_path }}/files/npm-globals-without-bins.js "$(npm root -g)" "$(npm prefix -g)/bin"
+  register: nodejs_broken_globals
+  changed_when: false
+  check_mode: false
+
+- name: Reinstall the npm globals whose commands are missing
+  ansible.builtin.shell: >-
+    npm uninstall -g {{ nodejs_broken_globals.stdout_lines | map('regex_replace', '(.)@[^@]*$', '\1') | map('quote') | join(' ') }}
+    && npm install -g {{ nodejs_broken_globals.stdout_lines | map('quote') | join(' ') }}
+  changed_when: true
+  when: nodejs_broken_globals.stdout_lines | length > 0

@@ -22,8 +22,10 @@ Four things are easy to get wrong:
 
 - **`paseo` is launched by name, through a login shell, on purpose.** The nodejs role's
   `mise upgrade node` deletes the old Node version, and the npm global with it. The daemon's workers
-  run on the full path of the Node they started on, so even a running daemon breaks. The role then
-  sees `@getpaseo/cli` go from absent to present, and the restart starts the daemon on the new Node.
+  run on the full path of the Node they started on, so even a running daemon breaks. The nodejs role
+  reinstalls `@getpaseo/cli` on the new Node first, so the version diff sees no change. The role
+  therefore also restarts the daemon when `paseo daemon status` reports a `daemonNode` other than the
+  current `node` (DECISIONS Q95).
   The login shell is what brings in `CLIPROXY_*` and mise's shims, which `~/.bashrc` exports above
   its interactive guard.
 - **Every change leaves the daemon on deleted code or stale config.** An npm install replaces its
