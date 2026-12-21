@@ -1,9 +1,9 @@
 ---
-# 1Password for agents (upstream Q220, Q245; DECISIONS Q42): the desktop app, the `op` CLI and
-# 1Password's official Claude Code plugin. App and CLI come from 1Password's apt repo, so the apt
-# role's upgrade keeps them current; the app is skipped on a headless host. Two switches stay
-# manual, in the app under Settings → Developer: "Integrate with 1Password CLI" for `op`, and
-# "Integrate with MCP clients" for the server the plugin launches. Signing in is manual too.
+# 1Password for agents (upstream Q220, Q245; DECISIONS Q42): the desktop app, the `op` CLI. It also
+# removes 1Password's official Claude Code plugin, which earlier runs installed. App and CLI come from 1Password's apt repo, so the apt
+# role's upgrade keeps them current; the app is skipped on a headless host. One switch stays
+# manual, in the app under Settings → Developer: "Integrate with 1Password CLI" for `op`. Signing
+# in is manual too.
 
 # The `1password` package's postinst rewrites this keyring and .sources file on every upgrade
 # (and comments out a `1password.list`), so the role writes the same bytes at the same paths
@@ -63,59 +63,30 @@
     msg: Skipping the 1Password app, because this host has no X11 or Wayland session.
   when: onepassword_sessions.matched == 0
 
-# Claude Code plugin: the same marketplace, install and ledger-diffed update steps as the
-# ponytail role (roles/ponytail/tasks/claude-code.yml explains each gate).
+# Claude Code plugin: removed (coding-agent devops/mcp-trim, Q1585). Its MCP server started one
+# copy per Claude session and was barely used; `op` and `op-unlock` cover 1Password for agents.
+- name: Read the Claude Code plugin ledger
+  ansible.builtin.slurp:
+    src: "{{ onepassword_home }}/.claude/plugins/installed_plugins.json"
+  register: onepassword_ledger
+  failed_when: false
+
+- name: Uninstall the 1Password Claude Code plugin
+  ansible.builtin.command: claude plugin uninstall {{ onepassword_claude_plugin }}
+  when: >-
+    onepassword_claude_plugin in
+    ((onepassword_ledger.content | default('e30=') | b64decode | from_json).plugins | default({}))
+  changed_when: true
+
 - name: Read the known Claude Code marketplaces
   ansible.builtin.slurp:
     src: "{{ onepassword_home }}/.claude/plugins/known_marketplaces.json"
   register: onepassword_mp_raw
   failed_when: false
 
-- name: Add the 1Password Claude Code marketplace
-  ansible.builtin.command: claude plugin marketplace add {{ onepassword_plugin_repo }}
+- name: Remove the 1Password Claude Code marketplace
+  ansible.builtin.command: claude plugin marketplace remove {{ onepassword_claude_plugin.split('@')[1] }}
   when: >-
-    onepassword_claude_plugin.split('@')[1] not in
+    onepassword_claude_plugin.split('@')[1] in
     (onepassword_mp_raw.content | default('e30=') | b64decode | from_json)
   changed_when: true
-
-- name: Read the Claude Code plugin ledger before installing
-  ansible.builtin.slurp:
-    src: "{{ onepassword_home }}/.claude/plugins/installed_plugins.json"
-  register: onepassword_before
-  failed_when: false
-
-- name: Install the 1Password Claude Code plugin
-  ansible.builtin.command: claude plugin install {{ onepassword_claude_plugin }}
-  when: >-
-    onepassword_claude_plugin not in
-    ((onepassword_before.content | default('e30=') | b64decode | from_json).plugins | default({}))
-  changed_when: true
-
-- name: Update the 1Password Claude Code plugin
-  ansible.builtin.command: claude plugin update {{ onepassword_claude_plugin }}
-  changed_when: false
-
-- name: Read the Claude Code plugin ledger after updating
-  ansible.builtin.slurp:
-    src: "{{ onepassword_home }}/.claude/plugins/installed_plugins.json"
-  register: onepassword_after
-  failed_when: false
-
-# The install above already reports its own change, so this diff only has to catch an
-# update. On the install run both sides differ too, which double-counts one change; harmless.
-- name: Check whether the 1Password Claude Code plugin was updated
-  ansible.builtin.debug:
-    msg: >-
-      1Password Claude Code plugin
-      {{ 'updated' if onepassword_updated else 'already up to date' }}
-  vars:
-    onepassword_sha_before: >-
-      {{ ((onepassword_before.content | default('e30=') | b64decode | from_json).plugins
-          | default({}))[onepassword_claude_plugin] | default([])
-         | map(attribute='gitCommitSha', default='') | list }}
-    onepassword_sha_after: >-
-      {{ ((onepassword_after.content | default('e30=') | b64decode | from_json).plugins
-          | default({}))[onepassword_claude_plugin] | default([])
-         | map(attribute='gitCommitSha', default='') | list }}
-    onepassword_updated: "{{ onepassword_sha_before != onepassword_sha_after }}"
-  changed_when: onepassword_updated
