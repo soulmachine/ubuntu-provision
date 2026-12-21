@@ -1,9 +1,8 @@
 ---
-# 1Password for agents (upstream Q220, Q245; DECISIONS Q42): the desktop app, the `op` CLI. It also
-# removes 1Password's official Claude Code plugin, which earlier runs installed. App and CLI come from 1Password's apt repo, so the apt
-# role's upgrade keeps them current; the app is skipped on a headless host. One switch stays
-# manual, in the app under Settings → Developer: "Integrate with 1Password CLI" for `op`. Signing
-# in is manual too.
+# 1Password for agents (upstream Q220, Q245; DECISIONS Q42): the desktop app and the `op` CLI. App
+# and CLI come from 1Password's apt repo, so the apt role's upgrade keeps them current; the app is
+# skipped on a headless host. One switch stays manual, in the app under Settings → Developer:
+# "Integrate with 1Password CLI" for `op`. Signing in is manual too.
 
 # The `1password` package's postinst rewrites this keyring and .sources file on every upgrade
 # (and comments out a `1password.list`), so the role writes the same bytes at the same paths
@@ -62,31 +61,3 @@
   ansible.builtin.debug:
     msg: Skipping the 1Password app, because this host has no X11 or Wayland session.
   when: onepassword_sessions.matched == 0
-
-# Claude Code plugin: removed (coding-agent devops/mcp-trim, Q1585). Its MCP server started one
-# copy per Claude session and was barely used; `op` and `op-unlock` cover 1Password for agents.
-- name: Read the Claude Code plugin ledger
-  ansible.builtin.slurp:
-    src: "{{ onepassword_home }}/.claude/plugins/installed_plugins.json"
-  register: onepassword_ledger
-  failed_when: false
-
-- name: Uninstall the 1Password Claude Code plugin
-  ansible.builtin.command: claude plugin uninstall {{ onepassword_claude_plugin }}
-  when: >-
-    onepassword_claude_plugin in
-    ((onepassword_ledger.content | default('e30=') | b64decode | from_json).plugins | default({}))
-  changed_when: true
-
-- name: Read the known Claude Code marketplaces
-  ansible.builtin.slurp:
-    src: "{{ onepassword_home }}/.claude/plugins/known_marketplaces.json"
-  register: onepassword_mp_raw
-  failed_when: false
-
-- name: Remove the 1Password Claude Code marketplace
-  ansible.builtin.command: claude plugin marketplace remove {{ onepassword_claude_plugin.split('@')[1] }}
-  when: >-
-    onepassword_claude_plugin.split('@')[1] in
-    (onepassword_mp_raw.content | default('e30=') | b64decode | from_json)
-  changed_when: true
