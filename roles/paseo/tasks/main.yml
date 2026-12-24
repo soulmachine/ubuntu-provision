@@ -75,7 +75,7 @@
   when: paseo_linger.stdout | default('') | trim != 'yes'
 
 # The relay (relay.paseo.sh, end-to-end encrypted) is the only way a paired phone or laptop
-# reaches this daemon, which listens on 127.0.0.1 alone. Paseo defaults it to off.
+# reaches this daemon off the LAN and tailnet. Paseo defaults it to off.
 # `config set` only saves `~/.paseo/config.json`; the restart below picks it up. On a new
 # host it writes the file before the daemon's first start. Pairing stays manual: the
 # `paseo daemon pair` link is a per-host secret.
@@ -90,6 +90,33 @@
   register: paseo_relay_set
   changed_when: true
   when: (paseo_relay.stdout | default('{}', true) | from_json).value | default(false) is not sameas true
+
+# The hosts in vars/main.yml serve their daemon on every interface with no password, so
+# ask-always-on-agent and paseo reach it from the LAN and tailnet without ssh (coding-agent
+# Q1140, Q1142, Q1599); the rest keep 127.0.0.1. A listen change needs the restart below;
+# `paseo reload` does not rebind the port. Same step as macbook-provision's paseo role.
+- name: Open the Paseo daemon port on its hosts
+  when: lookup('pipe', 'hostname -s') in paseo_open_port_hosts
+  block:
+    - name: Read the Paseo daemon listen address and hostnames
+      ansible.builtin.command: "paseo daemon config get daemon.{{ item.key }}"
+      loop: "{{ {'listen': paseo_open_port_listen, 'hostnames': paseo_open_port_hostnames} | dict2items }}"
+      register: paseo_port_cfg
+      changed_when: false
+      check_mode: false
+
+    # `--string` keeps the address literal; the hostnames list goes in as JSON.
+    - name: Set the Paseo daemon listen address and hostnames
+      ansible.builtin.command:
+        argv: >-
+          {{ ['paseo', 'daemon', 'config', 'set', 'daemon.' + item.item.key]
+             + ([item.item.value, '--string'] if item.item.value is string else [item.item.value | to_json]) }}
+      loop: "{{ paseo_port_cfg.results }}"
+      loop_control:
+        label: "{{ item.item.key }}"
+      when: (item.stdout | default('{}', true) | from_json).value | default(none) != item.item.value
+      register: paseo_port_set
+      changed_when: true
 
 # `systemctl --user` needs the user manager's bus, which pam sets up for a login but no
 # Ansible task inherits. Pointing XDG_RUNTIME_DIR at it is what the module documents.
@@ -125,7 +152,7 @@
     daemon_reload: "{{ paseo_unit is changed }}"
     enabled: true
     state: >-
-      {{ 'restarted' if (paseo_unit is changed or paseo_relay_set is changed
+      {{ 'restarted' if (paseo_unit is changed or paseo_relay_set is changed or paseo_port_set is changed
                          or paseo_cli_after is changed or paseo_mise_pin is changed
                          or paseo_daemon_node.stdout == 'stale')
          else 'started' }}

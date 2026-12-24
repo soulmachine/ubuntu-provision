@@ -1,0 +1,16 @@
+---
+# Hosts whose daemon listens on 0.0.0.0:6767 with no password, so ask-always-on-agent and paseo
+# reach it from any host on the LAN or tailnet without ssh: every host that runs an always-on
+# coding-agent (coding-agent Q1140, Q1142, Q1599). Every LAN and tailnet client gets owner rights,
+# the company tailnets' users included. ubuntu-provision and omarchy-provision keep the same list.
+paseo_open_port_hosts:
+  - mac-mini-m6
+  - mac-mini-m2
+  - mac-studio-m3
+  - dev-server-frank-lume
+  - archs-mac-mini
+  - supermicro
+  - mac-mini-2018-omarchy
+paseo_open_port_listen: "0.0.0.0:6767"
+# Frank's tailnet, then Nickel's (lume) and ArchAuto's (archs-mac-mini).
+paseo_open_port_hostnames: [".local", ".tail6a15b.ts.net", ".taila7647e.ts.net", ".taila5a95b.ts.net"]
